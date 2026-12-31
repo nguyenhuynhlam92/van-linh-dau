@@ -45,6 +45,7 @@ button:disabled{cursor:default}
 .go{font-family:var(--display);font-size:18px;background:var(--seal);color:var(--seal-ink);border-radius:12px;padding:14px;letter-spacing:1px}
 .go:disabled{background:var(--line);color:var(--panel)}
 .row{display:flex;gap:8px}
+.row.modes>button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px}.row.modes small{font-size:11px;opacity:.7;font-weight:500}.note.next{text-align:center;margin:4px 0}
 .ghost{flex:1;border:2px solid var(--line);border-radius:10px;padding:9px;font-weight:600;background:var(--panel)}
 .stats{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .coin{font-family:var(--display);font-size:18px;color:var(--gold);font-variant-numeric:tabular-nums}
@@ -2503,7 +2504,7 @@ if (typeof module !== 'undefined') module.exports = Game;
 </script>
 <script>
 (function(){
-const C=Game.C, ME=0, AI=1, PACK=150, DUP=25, REW={win:100,lose:40,draw:60,retreat:20}, FLOORS=7, FLOOR_GOLD=60, TOWER_BONUS=500;
+const C=Game.C, ME=0, AI=1, PACK=150, DUP=15, REW={win:60,lose:20,draw:35,retreat:10}, FLOORS=7, FLOOR_GOLD=40, TOWER_BONUS=300, UNL={shop:1,quest:2,rank:3,tour:6,tower:10};
 const HAN=Game.EL_NAME;
 const TAG={
   kim:(__E?'Sharp. High ATK, built to destroy weak monsters.':'Sắc bén. Công cao, chuyên hủy quái yếu.'),
@@ -2539,8 +2540,9 @@ function foeHTML(r,f){ const o=r.foes[f-1], b=Game.BOSSES[o.el], st=tStar(f);
   return '<div class="rowc foe el-'+o.el+'"><span class="ic">'+(f>=FLOORS?'👑':'🧗')+(__E?'</span><div><b>Floor ':'</span><div><b>Tầng ')+f+(__E?': clan ':': tộc ')+HAN[o.el]+(f>=FLOORS?(__E?' · tower boss':' · trùm tháp'):'')+'</b><p>'+T_LP[f]+(__E?' LP · ':' điểm gốc · ')+(o.ar?(__E?'expanded cards':'bài mở rộng'):T_LV[f]>=5?(__E?'full rares':'đủ lá hiếm'):T_LV[f]>0?T_LV[f]+(__E?' rares':' lá hiếm'):(__E?'basic deck':'bộ bài thường'))+(b?(__E?' · Boss ':' · Trùm ')+C[b].icon+' '+C[b].name:'')+(st?(__E?' · monster ':' · quái ')+'★'.repeat(st):'')+'</p>'+(o.rel.length?(__E?'<p>Relics: ':'<p>Bảo vật: ')+o.rel.map(k=>Game.RELICS[k].icon+' '+Game.RELICS[k].name+' ('+Game.RELICS[k].text.replace(/\.$/,'').replace(/của bạn/g,(__E?'of the CPU':'của máy')).replace(/bạn/g,(__E?'CPU':'máy'))+')').join('; ')+'</p>':'')+'<p class="hintp">'+(o.ar?Game.ARCH_TEXT[o.el][o.ar-1]:Game.PLAN[o.el])+'</p></div><div class="n"></div></div>'; }
 // Vàng mỗi trận: đấu tập ít, đấu hạng nhiều dần theo hạng
 function rew(kind){ const rk=S&&S.meta&&S.meta.mode==='rank', t=rk?rankOf(S.meta.pts0!=null?S.meta.pts0:prof.rank.pts):0;
-  if(rk) return kind==='win'?REW.win+30*t:kind==='draw'?REW.draw+15*t:kind==='retreat'?REW.retreat:REW.lose+10*t;
-  return kind==='win'?60:kind==='draw'?40:kind==='retreat'?10:25; }
+  if(rk) return kind==='win'?REW.win+20*t:kind==='draw'?REW.draw+10*t:kind==='retreat'?REW.retreat:REW.lose+5*t;
+  if(S&&S.meta&&S.meta.mode==='tour') return kind==='win'?40:kind==='draw'?25:kind==='retreat'?0:15;
+  return 0; }
 function rankOf(p){ let i=0; for(let k=0;k<RANKS.length;k++) if(p>=RANKS[k].p) i=k; return i; }
 // ----- Du đấu: bản đồ 11 vùng đất, mỗi vùng 3 đấu thủ, cuối cùng là Đỉnh Vô Cực -----
 const REG={
@@ -2887,21 +2889,21 @@ function achBack(a){ return BACKS.find(b=>b.ach===a.id); }
 
 /* ---------- Nhiệm vụ hằng ngày ---------- */
 const QUESTS={
-  win:{n:[2,3],g:150,t:q=>(__E?'Win ':'Thắng ')+q.n+(__E?' match(es)':' ván')},
-  play:{n:[3,4],g:100,t:q=>(__E?'Finish ':'Chơi xong ')+q.n+(__E?' match(es)':' ván')},
-  dmg:{n:[5000,7000],g:150,t:q=>(__E?'Deal a total of ':'Gây tổng cộng ')+q.n+(__E?' damage':' sát thương')},
-  kill:{n:[6,8],g:150,t:q=>(__E?'Destroy ':'Hủy ')+q.n+(__E?' enemy monster(s)':' quái của đối thủ')},
-  skill:{n:[2],g:150,t:q=>(__E?'Use a Boss skill ':'Tung chiêu của Trùm ')+q.n+(__E?' time(s)':' lần')},
-  big:{n:[1200],g:150,max:1,t:q=>(__E?'Deal ':'Gây từ ')+q.n+(__E?'+ damage in one turn':' sát thương trong một lượt')},
-  rank:{n:[1,2],g:150,t:q=>(__E?'Win ':'Thắng ')+q.n+(__E?' ranked match(es)':' trận đấu hạng')},
-  road:{n:[1,2],g:150,t:q=>(__E?'Win ':'Thắng ')+q.n+(__E?' Journey stage(s) or tower floor(s)':' ải Du đấu hoặc tầng tháp')},
-  pack:{n:[2],g:100,t:q=>(__E?'Open ':'Mở ')+q.n+(__E?' pack(s)':' gói bài')},
-  def:{n:[3],g:150,t:q=>(__E?'Use Guard in ':'Dùng thế Thủ trong ')+q.n+(__E?' turns':' lượt')},
-  elwin:{n:[1],g:200,t:q=>(__E?'Win 1 match with a deck that includes clan ':'Thắng 1 ván bằng bộ bài có tộc ')+HAN[q.el]}
+  win:{n:[2,3],g:90,t:q=>(__E?'Win ':'Thắng ')+q.n+(__E?' match(es)':' ván')},
+  play:{n:[3,4],g:60,t:q=>(__E?'Finish ':'Chơi xong ')+q.n+(__E?' match(es)':' ván')},
+  dmg:{n:[5000,7000],g:90,t:q=>(__E?'Deal a total of ':'Gây tổng cộng ')+q.n+(__E?' damage':' sát thương')},
+  kill:{n:[6,8],g:90,t:q=>(__E?'Destroy ':'Hủy ')+q.n+(__E?' enemy monster(s)':' quái của đối thủ')},
+  skill:{n:[2],g:90,t:q=>(__E?'Use a Boss skill ':'Tung chiêu của Trùm ')+q.n+(__E?' time(s)':' lần')},
+  big:{n:[1200],g:90,max:1,t:q=>(__E?'Deal ':'Gây từ ')+q.n+(__E?'+ damage in one turn':' sát thương trong một lượt')},
+  rank:{n:[1,2],g:90,t:q=>(__E?'Win ':'Thắng ')+q.n+(__E?' ranked match(es)':' trận đấu hạng')},
+  road:{n:[1,2],g:90,t:q=>(__E?'Win ':'Thắng ')+q.n+(__E?' Journey stage(s) or tower floor(s)':' ải Du đấu hoặc tầng tháp')},
+  pack:{n:[2],g:60,t:q=>(__E?'Open ':'Mở ')+q.n+(__E?' pack(s)':' gói bài')},
+  def:{n:[3],g:90,t:q=>(__E?'Use Guard in ':'Dùng thế Thủ trong ')+q.n+(__E?' turns':' lượt')},
+  elwin:{n:[1],g:120,t:q=>(__E?'Win 1 match with a deck that includes clan ':'Thắng 1 ván bằng bộ bài có tộc ')+HAN[q.el]}
 };
 function ensureDaily(){
   if(!prof) return; const d=today(); if(prof.daily&&prof.daily.day===d) return;
-  const keys=Object.keys(QUESTS), q=[];
+  const keys=Object.keys(QUESTS).filter(k=>!(k==='rank'&&prof.wins<UNL.rank)&&!(k==='road'&&prof.wins<UNL.tour)), q=[];
   while(q.length<3){ const k=keys.splice(Math.floor(Math.random()*keys.length),1)[0], o={t:k,n:rnd(QUESTS[k].n),c:0,done:0};
     if(k==='elwin'){ const mine=Game.PLAY.filter(e=>elCards(e).filter(id=>(prof.col[id]||0)>0).length>=8); o.el=rnd(mine.length?mine:elsOf(prof.deck,true)); if(!o.el) continue; }
     q.push(o); }
@@ -2926,6 +2928,8 @@ function checkAch(){
 }
 
 /* ---------- Sảnh ---------- */
+const UNL_ORDER=['shop','quest','rank','tour','tower'];
+const UNL_TEXT={shop:(__E?'Shop and Collection: buy packs, see the cards you own':'Cửa hàng và Bộ sưu tập: mua gói bài, xem lá đã có'),quest:(__E?'Daily quests and Achievements: things to do for extra gold':'Nhiệm vụ hằng ngày và Thành tựu: việc để kiếm thêm vàng'),rank:(__E?'Ranked: wins give gold and rank points':'Đấu hạng: thắng được vàng và điểm hạng'),tour:(__E?'Journey: travel 11 lands, beat masters for rare cards':'Du đấu: đi qua 11 vùng đất, thắng chưởng môn nhận lá hiếm'),tower:(__E?'Tower: 7 floors in a row, the higher the bigger the reward':'Leo tháp: 7 tầng liên tiếp, càng cao thưởng càng lớn')};
 function renderHome(){
   try{ musUpdate(shown); }catch(e){}
   if(!prof){
@@ -2937,20 +2941,21 @@ function renderHome(){
     return;
   }
   ensureDaily();
-  const els=elsOf(prof.deck), opp=prof.opp, done=ACH.filter(a=>prof.ach[a.id]).length, dq=prof.daily.q, dn=dq.filter(q=>q.done).length, nx=dq.find(q=>!q.done);
+  const W=prof.wins, U=k=>W>=UNL[k], lv=UNL_ORDER.filter(k=>U(k)).length;
+  if(prof.unl==null){ prof.unl=lv; persist(); }
+  else if(lv>prof.unl){ UNL_ORDER.slice(prof.unl,lv).forEach(k=>{ toast((__E?'Unlocked: ':'Mở khóa: ')+UNL_TEXT[k]); if(k==='shop'){ prof.tix++; toast((__E?'Gift: 1 free pack ticket':'Tặng 1 vé gói bài miễn phí')); } }); prof.unl=lv; try{ sfx.ach(); }catch(e){} persist(); }
+  const els=elsOf(prof.deck), done=ACH.filter(a=>prof.ach[a.id]).length, dq=prof.daily.q, dn=dq.filter(q=>q.done).length, nx=dq.find(q=>!q.done), nk=UNL_ORDER.find(k=>!U(k));
+  const modes=(U('tour')?(__E?'<button class="ghost strong" data-a="tour">Journey<small>':'<button class="ghost strong" data-a="tour">Du đấu<small>')+mastersDone()+(__E?'/11 lands</small></button>':'/11 vùng</small></button>'):'')+(U('tower')?(__E?'<button class="ghost strong" data-a="tower">Tower':'<button class="ghost strong" data-a="tower">Leo tháp')+(prof.run?(__E?'<small>floor ':'<small>tầng ')+prof.run.floor+'/'+FLOORS+'</small>':'')+'</button>':'')+(U('rank')?(__E?'<button class="ghost strong" data-a="practice">Practice</button>':'<button class="ghost strong" data-a="practice">Đấu tập</button>'):'');
+  const menu=(U('shop')?(__E?'<button class="ghost" data-a="shop">Shop</button><button class="ghost" data-a="cards">Cards</button>':'<button class="ghost" data-a="shop">Cửa hàng</button><button class="ghost" data-a="cards">Bài</button>'):'')+(U('quest')?(__E?'<button class="ghost" data-a="ach">Achievements<small>':'<button class="ghost" data-a="ach">Thành tựu<small>')+done+'/'+ACH.length+'</small></button>':'');
   homeBody.innerHTML=
-    (__E?'<div class="stats"><span class="coin" aria-label="Gold">':'<div class="stats"><span class="coin" aria-label="Vàng">')+prof.gold+(__E?'</span><small>Wins ':'</span><small>Thắng ')+prof.wins+(__E?' · Losses ':' · Thua ')+prof.losses+(prof.draws?(__E?' · Draws ':' · Hòa ')+prof.draws:'')+'</small></div>'+
+    (__E?'<div class="stats"><span class="coin" aria-label="Gold">':'<div class="stats"><span class="coin" aria-label="Vàng">')+prof.gold+(__E?'</span><small>Wins ':'</span><small>Thắng ')+prof.wins+(__E?' · Losses ':' · Thua ')+prof.losses+(prof.draws?(__E?' · Draws ':' · Hòa ')+prof.draws:'')+(__E?'</small><button class="mini quiet" data-a="settings" aria-label="Settings">⚙</button></div>':'</small><button class="mini quiet" data-a="settings" aria-label="Cài đặt">⚙</button></div>')+
     '<div class="box el-'+els[0]+(__E?'" style="border-left:8px solid var(--el)"><div class="grow"><b>Deck: ':'" style="border-left:8px solid var(--el)"><div class="grow"><b>Bộ bài: ')+elsLabel(els)+(__E?'</b><small>15 cards · ':'</b><small>15 lá · ')+prof.deck.filter(id=>C[id].type==='m').length+(__E?' monsters, ':' quái, ')+prof.deck.filter(id=>C[id].type==='s').length+(__E?' spells</small></div><button class="mini" data-a="deck">Edit deck</button></div>':' phép</small></div><button class="mini" data-a="deck">Xếp bài</button></div>')+
     (prof.tutSeen?'':(__E?'<div class="box tutb"><div class="grow"><b>New here? Play the tutorial</b><small>A short guided match, step by step. Finishing it gives 100 gold.</small></div><button class="mini" data-a="tut">Start</button><button class="mini quiet" data-a="tutno" aria-label="Hide the tutorial invitation">Hide</button></div>':'<div class="box tutb"><div class="grow"><b>Mới chơi? Vào ván hướng dẫn</b><small>Một ván ngắn chỉ từng bước. Xong được 100 vàng.</small></div><button class="mini" data-a="tut">Vào học</button><button class="mini quiet" data-a="tutno" aria-label="Ẩn lời mời hướng dẫn">Ẩn</button></div>'))+
-    (__E?'<div class="box quest"><div class="grow"><b>Today\'s quests · ':'<div class="box quest"><div class="grow"><b>Nhiệm vụ hôm nay · ')+dn+'/3</b><small>'+(nx?QUESTS[nx.t].t(nx)+' ('+nx.c+'/'+nx.n+')':(__E?'All done. New quests tomorrow.':'Đã xong hết. Mai có nhiệm vụ mới.'))+(prof.tix?' · '+prof.tix+(__E?' pack ticket(s)':' vé gói'):'')+(__E?'</small></div><button class="mini" data-a="daily">View</button></div>':'</small></div><button class="mini" data-a="daily">Xem</button></div>')+
-    (__E?'<button class="go" data-a="rank">Ranked · ':'<button class="go" data-a="rank">Đấu hạng · ')+RANKS[rankOf(prof.rank.pts)].n+' '+prof.rank.pts+(__E?' pts</button>':' điểm</button>')+
-    (__E?'<div class="row"><button class="ghost strong" data-a="tour">Journey · ':'<div class="row"><button class="ghost strong" data-a="tour">Du đấu · ')+mastersDone()+(__E?'/11 regions</button><button class="ghost strong" data-a="tower">Tower':'/11 vùng</button><button class="ghost strong" data-a="tower">Leo tháp')+(prof.run?(__E?' · floor ':' · tầng ')+prof.run.floor+'/'+FLOORS:'')+'</button></div>'+
-    (__E?'<p class="label">Practice vs CPU</p><div class="chips" role="group" aria-label="Choose the CPU\'s clan"><button data-a="opp" data-el="rand" aria-pressed="':'<p class="label">Đấu tập với máy</p><div class="chips" role="group" aria-label="Chọn tộc của máy"><button data-a="opp" data-el="rand" aria-pressed="')+(opp==='rand')+(__E?'">Random</button>':'">Ngẫu nhiên</button>')+
-      Game.PLAY.map(e=>'<button class="el-'+e+'" data-a="opp" data-el="'+e+'" aria-pressed="'+(opp===e)+'">'+HAN[e]+'</button>').join('')+'</div>'+
-    (__E?'<button class="ghost strong" data-a="fight">Start practice match</button>':'<button class="ghost strong" data-a="fight">Vào trận đấu tập</button>')+
-    (__E?'<div class="row"><button class="ghost" data-a="shop">Shop</button><button class="ghost" data-a="cards">Collection</button></div>':'<div class="row"><button class="ghost" data-a="shop">Cửa hàng</button><button class="ghost" data-a="cards">Bộ sưu tập</button></div>')+
-    (__E?'<div class="row"><button class="ghost" data-a="ach">Achievements ':'<div class="row"><button class="ghost" data-a="ach">Thành tựu ')+done+'/'+ACH.length+(__E?'</button><button class="ghost" data-a="rules">Rules</button></div>':'</button><button class="ghost" data-a="rules">Luật chơi</button></div>')+
-    '<div class="row"><button class="ghost" data-a="mute">'+(prof.mute?(__E?'Sound effects on':'Bật tiếng hiệu ứng'):(__E?'Sound effects off':'Tắt tiếng hiệu ứng'))+'</button><button class="ghost" data-a="music">'+(prof.nomusic?(__E?'Music on':'Bật nhạc nền'):(__E?'Music off':'Tắt nhạc nền'))+'</button></div><div class="row"><button class="ghost" data-a="lang">'+LANGBTN+(__E?'</button><button class="ghost" data-a="tut">Tutorial match</button><button class="ghost danger" data-a="reset">Erase progress</button></div>':'</button><button class="ghost" data-a="tut">Ván hướng dẫn</button><button class="ghost danger" data-a="reset">Xóa tiến trình</button></div>');
+    (U('quest')?(__E?'<div class="box quest"><div class="grow"><b>Today\'s quests · ':'<div class="box quest"><div class="grow"><b>Nhiệm vụ hôm nay · ')+dn+'/3</b><small>'+(nx?QUESTS[nx.t].t(nx)+' ('+nx.c+'/'+nx.n+')':(__E?'All done. New quests tomorrow.':'Đã xong hết. Mai có nhiệm vụ mới.'))+(prof.tix?' · '+prof.tix+(__E?' pack ticket(s)':' vé gói'):'')+(__E?'</small></div><button class="mini" data-a="daily">View</button></div>':'</small></div><button class="mini" data-a="daily">Xem</button></div>'):'')+
+    (U('rank')?(__E?'<button class="go" data-a="rank">Ranked · ':'<button class="go" data-a="rank">Đấu hạng · ')+RANKS[rankOf(prof.rank.pts)].n+' '+prof.rank.pts+(__E?' pts</button>':' điểm</button>'):(__E?'<button class="go" data-a="fight">Play</button>':'<button class="go" data-a="fight">Vào trận</button>'))+
+    (modes?'<div class="row modes">'+modes+'</div>':'')+
+    (menu?'<div class="row modes">'+menu+'</div>':'')+
+    (nk?(__E?'<p class="note next">Win ':'<p class="note next">Thắng ')+(UNL[nk]-W)+(__E?' more to unlock ':' trận nữa để mở ')+UNL_TEXT[nk].split(':')[0]+'.</p>':'');
 }
 let mullSel=[];
 function askMull(){ if(S&&S.winner==null&&S.turn===1&&!S.mull&&!overlay){ mullSel=[]; overlay='mull'; render(); } }
@@ -3303,6 +3308,12 @@ function renderLayer(){
   } else if(overlay==='leave'){
     const tw=S.meta&&S.meta.mode==='tower', tr=S.meta&&S.meta.mode==='tour';
     h='<div class="sheet result"><h2>'+(isTut()?(__E?'Leave the tutorial?':'Thoát hướng dẫn?'):(__E?'Retreat?':'Rút lui?'))+'</h2><p>'+(isTut()?(__E?'You can replay the tutorial from the lobby at any time.':'Bạn có thể vào lại ván hướng dẫn từ sảnh bất cứ lúc nào.'):tr?(__E?'Retreating counts as losing this stage.':'Rút lui tính là thua ải này.'):isRank()?(__E?'Retreating counts as a loss and costs ':'Rút lui tính là thua, bị trừ ')+RANK_LOSE+(__E?' rank points.':' điểm hạng.'):tw?(__E?'Retreating ends this tower run. You get gold for the floors you cleared.':'Rút lui là kết thúc lượt leo tháp này. Bạn nhận vàng theo số tầng đã qua.'):(S.stake>1?(__E?'The stake was doubled, so retreating gives no gold.':'Đã cược gấp đôi nên rút lui không được vàng.'):(__E?'Retreating counts as a loss; you get ':'Rút lui tính là thua, nhận ')+rew('retreat')+(__E?' gold.':' vàng.')))+(__E?'</p><div class="row"><button class="ghost" data-a="close">Keep playing</button><button class="ghost" data-a="retreat">':'</p><div class="row"><button class="ghost" data-a="close">Chơi tiếp</button><button class="ghost" data-a="retreat">')+(isTut()?(__E?'Leave':'Thoát'):(__E?'Retreat':'Rút lui'))+'</button></div></div>';
+  } else if(overlay==='practice'){
+    const opp=prof.opp;
+    h=(__E?'<div class="sheet"><h2>Practice</h2><p class="note">Try your deck against the bot. Practice gives no gold and no rank points.</p><div class="chips" role="group" aria-label="Choose the bot\'s tribe"><button data-a="opp" data-el="rand" aria-pressed="':'<div class="sheet"><h2>Đấu tập</h2><p class="note">Thử bộ bài với máy. Đấu tập không có vàng và không tính điểm hạng.</p><div class="chips" role="group" aria-label="Chọn tộc của máy"><button data-a="opp" data-el="rand" aria-pressed="')+(opp==='rand')+(__E?'">Random</button>':'">Ngẫu nhiên</button>')+
+      Game.PLAY.map(e=>'<button class="el-'+e+'" data-a="opp" data-el="'+e+'" aria-pressed="'+(opp===e)+'">'+HAN[e]+'</button>').join('')+(__E?'</div><div class="row"><button class="go" style="flex:1" data-a="fight">Play</button><button class="ghost" data-a="close">Close</button></div></div>':'</div><div class="row"><button class="go" style="flex:1" data-a="fight">Vào trận</button><button class="ghost" data-a="close">Đóng</button></div></div>');
+  } else if(overlay==='settings'){
+    h=(__E?'<div class="sheet"><h2>Settings</h2><div class="row"><button class="ghost" data-a="mute">':'<div class="sheet"><h2>Cài đặt</h2><div class="row"><button class="ghost" data-a="mute">')+(prof.mute?(__E?'Sound effects on':'Bật tiếng hiệu ứng'):(__E?'Sound effects off':'Tắt tiếng hiệu ứng'))+'</button><button class="ghost" data-a="music">'+(prof.nomusic?(__E?'Music on':'Bật nhạc nền'):(__E?'Music off':'Tắt nhạc nền'))+(__E?'</button></div><div class="row"><button class="ghost" data-a="rules">Rules</button><button class="ghost" data-a="tut">Tutorial game</button></div><div class="row"><button class="ghost" data-a="lang">':'</button></div><div class="row"><button class="ghost" data-a="rules">Luật chơi</button><button class="ghost" data-a="tut">Ván hướng dẫn</button></div><div class="row"><button class="ghost" data-a="lang">')+LANGBTN+(__E?'</button><button class="ghost danger" data-a="reset">Erase progress</button></div><button class="go" data-a="close">Close</button></div>':'</button><button class="ghost danger" data-a="reset">Xóa tiến trình</button></div><button class="go" data-a="close">Đóng</button></div>');
   } else if(overlay==='daily'){
     ensureDaily(); const d=prof.daily;
     h=(__E?'<div class="sheet"><div class="head"><h2>Today\'s quests</h2><span class="coin">':'<div class="sheet"><div class="head"><h2>Nhiệm vụ hôm nay</h2><span class="coin">')+prof.gold+(__E?'</span></div><p class="note">3 quests a day, refreshed at midnight. The tutorial does not count. Gold is added automatically.</p><div class="scroll">':'</span></div><p class="note">Mỗi ngày 3 nhiệm vụ, đổi mới lúc 0 giờ. Ván hướng dẫn không tính. Vàng tự cộng khi xong.</p><div class="scroll">')+
@@ -3406,7 +3417,7 @@ function renderLayer(){
       (__E?'<li>Lasting spells stay in the spell slot for the number of turns shown and trigger once each turn. Placing another spell on top sends the old one to the graveyard. Some monsters break enemy lasting spells when summoned.</li>':'<li>Phép duy trì nằm lại ô phép số lượt ghi trên lá, mỗi lượt tự kích hoạt một lần. Đặt phép khác đè lên thì phép cũ vào mộ. Một số quái phá được phép duy trì của đối thủ khi ra sân.</li>')+
       (__E?'<li>A monster whose ATK is reduced to 0 disappears without triggering "when destroyed" effects.</li>':'<li>Quái bị hạ Công về 0 thì biến mất, không kích hoạt hiệu ứng "bị hủy".</li>')+
       (__E?'<li>Whoever reaches 0 LP first loses. After ':'<li>Ai về 0 điểm gốc trước thì thua. Hết ')+Game.MAX_TURN+(__E?' turns, the side with more LP wins.</li>':' lượt thì ai nhiều điểm gốc hơn thắng.</li>')+
-      (__E?'<li>Gold per match. Practice: win 60, draw 40, loss 25, retreat 10. Ranked: the higher the rank the more gold, a win pays from ':'<li>Vàng mỗi trận. Đấu tập: thắng 60, hòa 40, thua 25, rút lui 10. Đấu hạng: hạng càng cao càng nhiều, thắng từ ')+REW.win+(__E?' (Bronze) to ':' (Đồng) tới ')+(REW.win+30*(RANKS.length-1))+(__E?' (Master), +30 per rank tier; a loss pays from ':' (Cao Thủ), mỗi bậc hạng thêm 30; thua từ ')+REW.lose+(__E?' to ':' tới ')+(REW.lose+10*(RANKS.length-1))+'.</li>'+
+      (__E?'<li>Gold per game. Practice gives no gold, it is only for testing decks. Journey: win 40, lose 15. Ranked: the higher the rank the more gold, a win gives from ':'<li>Vàng mỗi trận. Đấu tập không có vàng, chỉ để thử bài. Du đấu: thắng 40, thua 15. Đấu hạng: hạng càng cao càng nhiều, thắng từ ')+REW.win+(__E?' (Bronze) to ':' (Đồng) tới ')+(REW.win+20*(RANKS.length-1))+(__E?' (Master), each rank adds 20; a loss gives from ':' (Cao Thủ), mỗi bậc hạng thêm 20; thua từ ')+REW.lose+(__E?' to ':' tới ')+(REW.lose+5*(RANKS.length-1))+'.</li>'+
       (__E?'<li>Custom decks: 15 cards, up to 2 copies each, up to 2 clans. Chaos cards are neutral and do not count toward the 2-clan limit.</li>':'<li>Bộ bài tự xếp: 15 lá, mỗi lá tối đa 2 bản, tối đa 2 tộc. Lá tộc Vô là trung lập, không tính vào giới hạn 2 tộc.</li>')+
       (__E?'<li>Ranked: you are matched with an opponent of similar rank, ':'<li>Đấu hạng: ghép với một đối thủ ngang hạng, mỗi lượt ')+TURN_SEC+(__E?' seconds per turn, win +':' giây, thắng +')+RANK_WIN+(__E?' rank points, loss −':' điểm hạng, thua −')+RANK_LOSE+(__E?'. There is no real online play yet: ranked opponents are controlled by the CPU.</li>':'. Hiện chưa có đấu mạng thật: đối thủ trong đấu hạng do máy điều khiển.</li>')+
       (__E?'<li>Journey: a map of 11 regions with 3 opponents each. Defeat the Grandmaster to open neighbouring regions and receive a rare card. Defeat all 11 Grandmasters to open Infinity Peak.</li>':'<li>Du đấu: bản đồ 11 vùng, mỗi vùng 3 đấu thủ. Hạ Chưởng môn để mở vùng kề bên và nhận một lá hiếm. Hạ đủ 11 Chưởng môn thì mở Đỉnh Vô Cực.</li>')+
@@ -3442,10 +3453,11 @@ document.addEventListener('click',function(ev){
   if(a==='cards'||a==='rules'||a==='ach'){ overlay=a; if(a==='cards') tab=S?S.players[ME].el:(prof?elsOf(prof.deck)[0]:(pickEl||'kim')); render(); return; }
   if(a==='tab'){ tab=b.dataset.el; const sc=layer.querySelector('.scroll'); if(sc) sc.scrollTop=0; render(); return; }
   if(a==='close'){ overlay=null; render(); return; }
-  if(a==='music'){ if(prof){ prof.nomusic=!prof.nomusic; persist(); musUpdate(shown); } if(S) render(); else renderHome(); return; }
-  if(a==='mute'){ if(prof){ prof.mute=!prof.mute; persist(); if(!prof.mute) sfx.place(); } if(S) render(); else renderHome(); return; }
-  if(a==='opp'){ prof.opp=b.dataset.el; persist(); renderHome(); return; }
-  if(a==='fight'){ startGame(prof.opp); return; }
+  if(a==='music'){ if(prof){ prof.nomusic=!prof.nomusic; persist(); musUpdate(shown); } render(); if(!S||overlay==='settings') renderHome(); return; }
+  if(a==='mute'){ if(prof){ prof.mute=!prof.mute; persist(); if(!prof.mute) sfx.place(); } render(); if(!S||overlay==='settings') renderHome(); return; }
+  if(a==='opp'){ prof.opp=b.dataset.el; persist(); if(overlay) render(); else renderHome(); return; }
+  if(a==='fight'){ const o=overlay==='practice'?prof.opp:'rand'; overlay=null; startGame(o); return; }
+  if(a==='practice'||a==='settings'){ overlay=a; render(); return; }
   if(a==='rank'){ findMatch(); return; }
   if(a==='cancelmatch'){ clearTimeout(matchT); overlay=null; render(); return; }
   if(a==='tour'){ overlay='tour'; if(S) showHome(true); render(); return; }
