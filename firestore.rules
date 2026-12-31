@@ -1,0 +1,84 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function me() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function D() { return request.resource.data; }
+    function now(f) { return f == request.time; }
+    function secs(t) { return (request.time - t).seconds(); }
+    function deckOk(d) { return d is list && d.size() == 15; }
+
+    match /users/{u} {
+      function shape() {
+        return D().keys().hasOnly(['name','save','gold','pts','wins','rev','t']) && D().save is string && D().save.size() < 60000
+          && D().gold is int && D().gold >= 0 && D().pts is int && D().pts >= 0 && now(D().t);
+      }
+      allow get: if me() && uid() == u;
+      allow create: if me() && uid() == u && shape() && D().gold <= 20000 && D().pts <= 2000;
+      allow update: if me() && uid() == u && shape()
+        && D().gold <= resource.data.gold + 1500 + secs(resource.data.t) * 2
+        && D().pts <= resource.data.pts + 25 + secs(resource.data.t) / 2;
+      match /log/{id} {
+        allow get, list: if me() && uid() == u;
+        allow create: if me() && uid() == u && D().keys().size() <= 32;
+      }
+    }
+
+    match /queue/{u} {
+      allow read: if me();
+      allow create: if me() && uid() == u && now(D().t) && deckOk(D().deck);
+      allow update: if me() && (
+        (uid() == u && ((now(D().t) && deckOk(D().deck)) || D().diff(resource.data).affectedKeys().hasOnly(['open','m'])))
+        || (resource.data.open == true && D().open == false && D().diff(resource.data).affectedKeys().hasOnly(['open','m'])
+            && getAfter(/databases/$(db)/documents/pvp/$(D().m)).data.a == uid()
+            && getAfter(/databases/$(db)/documents/pvp/$(D().m)).data.b == u));
+      allow delete: if me() && uid() == u;
+    }
+
+    match /pvp/{mid} {
+      function inside() { return me() && (uid() == resource.data.a || uid() == resource.data.b); }
+      allow read: if inside();
+      allow create: if me() && D().a == uid() && D().b is string && D().b != uid() && now(D().t) && deckOk(D().ad) && deckOk(D().bd)
+        && (D().mode == 'rank' || (D().mode == 'siege' && get(/databases/$(db)/documents/lands/$(D().el)).data.uid == D().b));
+      allow update: if inside() && (
+        (uid() == resource.data.a && D().diff(resource.data).affectedKeys().hasOnly(['ra','qa','open']))
+        || (uid() == resource.data.b && D().diff(resource.data).affectedKeys().hasOnly(['rb','qb'])));
+      // Nước đi: chỉ đọc được của đối thủ sau khi mình đã chốt nước cùng lượt, không sửa lại được
+      match /m/{k} {
+        function M() { return get(/databases/$(db)/documents/pvp/$(mid)).data; }
+        function side() { return uid() == M().a ? 'a' : uid() == M().b ? 'b' : 'x'; }
+        function part(i) { return k.split('_')[i]; }
+        allow get: if me() && side() != 'x' && (part(1) == side() || exists(/databases/$(db)/documents/pvp/$(mid)/m/$(part(0) + '_' + side())));
+        allow create: if me() && part(1) == side() && now(D().t) && D().s is string && D().s.size() < 2000 && D().n is string;
+      }
+    }
+
+    match /sieges/{k} {
+      function gateOk() {
+        return !exists(/databases/$(db)/documents/lands/$(D().el))
+          || get(/databases/$(db)/documents/lands/$(D().el)).data.gate == (request.time.hours() + 7) % 24;
+      }
+      function sg() { return me() && D().uid == uid() && k == D().el + '_' + uid() && now(D().t) && gateOk(); }
+      allow get: if me() && resource.data.uid == uid();
+      allow create: if sg();
+      allow update: if sg() && request.time > resource.data.t + duration.value(18, 'h');
+    }
+
+    match /lands/{el} {
+      function shape() {
+        return el in ['moc','hoa','tho','thuy','loi','kim','phong','duong','bang','doc','am']
+          && D().keys().hasOnly(['uid','name','deck','gate','since']) && D().uid == uid() && D().name is string && D().name.size() <= 20
+          && deckOk(D().deck) && D().gate is int && D().gate >= 0 && D().gate < 24;
+      }
+      function won() {
+        let s = get(/databases/$(db)/documents/sieges/$(el + '_' + uid())).data;
+        return secs(s.t) >= 90 && secs(s.t) <= 10800;
+      }
+      allow read: if me();
+      allow create: if me() && shape() && now(D().since) && won();
+      allow update: if me() && shape() && ((resource.data.uid != uid() && now(D().since) && won())
+        || (resource.data.uid == uid() && (now(D().since) || D().since == resource.data.since)));
+      allow delete: if me() && resource.data.uid == uid();
+    }
+  }
+}
