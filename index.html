@@ -315,6 +315,18 @@ html,body{overflow-x:hidden} #app{overflow-x:clip}
 .vs>span{font-family:var(--display);font-size:20px;color:var(--seal)}
 .stars{color:var(--gold);font-size:17px;letter-spacing:2px} .stars i{color:var(--line);font-style:normal}
 .rowc .stars{font-size:13px}
+/*MAP24*/.wmap{position:relative;flex:none;width:100%;aspect-ratio:733/1100;background-size:100% 100%;border-radius:12px;overflow:hidden}
+.rg{position:absolute;width:23%;height:15.2%;padding:0;border:0;background:none;color:#fff;font-family:var(--body);cursor:pointer;border-radius:12px;display:flex;flex-direction:column;justify-content:space-between;align-items:center}
+.rg .tg{margin-top:auto;background:rgba(18,14,10,.8);border-radius:7px;padding:2px 4px 3px;line-height:1.2;text-align:center}
+.rg .tg b{display:block;font-size:10px;letter-spacing:-.1px;font-weight:700;white-space:nowrap} .rg .tg i{display:block;font-style:normal;font-size:10.5px;color:#ffdf8a;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rg .fl{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;font-weight:700;padding:1px 6px 2px;border-radius:5px;background:#8f1d17}
+.rg.mine .fl{background:#146b3a} .rg.mine{box-shadow:inset 0 0 0 2.5px #5fe39a,inset 0 0 22px rgba(60,220,130,.45)} .rg.held{box-shadow:inset 0 0 0 2px rgba(255,120,100,.85)}
+.rg.on{box-shadow:0 0 0 3px #ffd34d,0 0 16px 4px rgba(255,205,60,.85)} .rg.on .tg{background:#ffd34d;color:#2a1c00} .rg.on .tg i{color:#5a3200;font-weight:700}
+.rg:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+@media (prefers-reduced-motion:no-preference){.rg.on{animation:rgon 1.6s ease-in-out infinite alternate} @keyframes rgon{from{box-shadow:0 0 0 2px #ffd34d,0 0 6px 1px rgba(255,205,60,.5)}to{box-shadow:0 0 0 3px #ffd34d,0 0 18px 6px rgba(255,205,60,.9)}}}
+.rgart{height:auto;aspect-ratio:192/120;background-size:381.8% auto;border-radius:12px;flex:none;max-height:230px}
+.hrs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px} .hrs button{min-height:38px;border:2px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:600 15px var(--body);font-variant-numeric:tabular-nums} .hrs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)} .hrs button:disabled{opacity:.35}
+/*END24*/
 .map{width:100%;max-height:52vh;background:var(--felt);border-radius:12px}
 .map .rd{stroke:var(--line);stroke-width:3;stroke-dasharray:5 5} .map .rd.on{stroke:var(--ink);stroke-dasharray:none;opacity:.55}
 .map .nd{cursor:pointer} .map .nd circle{fill:var(--panel);stroke:var(--el,var(--seal));stroke-width:4}
@@ -1116,6 +1128,7 @@ i.bk.bk-void,.card.cback.bk-void{background:conic-gradient(from 0deg,#111,#6b3fa
 .art-cy{--art:url(img/eb0249be85.webp)}
 .art-cz{--art:url(img/50b7ad3397.webp)}
 .art-c9{--art:url(img/7c998c817c.webp)}
+.mapart{background-image:url(img/99678a828f.webp)}
 </style>
 </head>
 <body>
@@ -2938,10 +2951,30 @@ function rew(kind){ const rk=S&&S.meta&&S.meta.mode==='rank', t=rk?rankOf(S.meta
 function rankOf(p){ let i=0; for(let k=0;k<RANKS.length;k++) if(p>=RANKS[k].p) i=k; return i; }
 // ----- Du đấu: bản đồ 11 vùng đất, mỗi vùng 3 đấu thủ, cuối cùng là Đỉnh Vô Cực -----
 const REG={
-  moc:{n:(__E?'Ancient Forest':'Rừng Cổ'),x:60,y:50,t:'spring',r:'sprout'}, hoa:{n:(__E?'Fire Isle':'Đảo Lửa'),x:170,y:50,t:'lava',r:'thorns'}, tho:{n:(__E?'Stone Plateau':'Cao Nguyên Đá'),x:280,y:50,t:'fortress',r:'flask'},
-  thuy:{n:(__E?'Mirror Lake':'Hồ Gương'),x:60,y:125,t:'fog',r:'amulet'}, loi:{n:(__E?'Thunder Peak':'Đỉnh Sấm'),x:170,y:125,t:'canyon',r:'hourglass'}, kim:{n:(__E?'Iron Mountain':'Núi Sắt'),x:280,y:125,t:'forge',r:'fang'},
-  phong:{n:(__E?'Wind Hills':'Đồi Gió'),x:60,y:200,t:'arena',r:'feather'}, duong:{n:(__E?'Sun Temple':'Đền Mặt Trời'),x:170,y:200,t:'peak',r:'sprout'}, bang:{n:(__E?'Ice Bay':'Vịnh Băng'),x:280,y:200,t:'market',r:'flask'},
-  doc:{n:(__E?'Poison Marsh':'Đầm Độc'),x:105,y:275,t:'mine',r:'amulet'}, am:{n:(__E?'Night Valley':'Thung Lũng Đêm'),x:235,y:275,t:'swamp',r:'thorns'}
+  bang:{n:(__E?'Ice Bay':'Vịnh Băng'),c:'bang',x:4.09,y:4.36,t:'market',r:'sprout'},
+  bang2:{n:(__E?'Snowfall Peak':'Thác Tuyết'),c:'bang',x:27.29,y:4.36,t:'peak',r:'sprout'},
+  loi:{n:(__E?'Thunder Peak':'Đỉnh Sấm'),c:'loi',x:50.34,y:4.36,t:'canyon',r:'sprout'},
+  loi2:{n:(__E?'Storm Towers':'Đài Thu Lôi'),c:'loi',x:73.40,y:4.36,t:'arena',r:'sprout'},
+  kim:{n:(__E?'Iron Mountain':'Núi Sắt'),c:'kim',x:4.09,y:20.18,t:'forge',r:'sprout'},
+  kim2:{n:(__E?'Sword Canyon':'Hẻm Kiếm'),c:'kim',x:27.29,y:20.18,t:'canyon',r:'sprout'},
+  so:{n:(__E?'Star Library':'Đài Quan Tinh'),c:'so',x:50.34,y:20.18,t:'fog',r:'sprout'},
+  tho:{n:(__E?'Stone Plateau':'Cao Nguyên Đá'),c:'tho',x:73.40,y:20.18,t:'fortress',r:'sprout'},
+  moc:{n:(__E?'Ancient Forest':'Rừng Cổ'),c:'moc',x:4.09,y:35.55,t:'spring',r:'sprout'},
+  moc2:{n:(__E?'Bamboo Wood':'Rừng Trúc'),c:'moc',x:27.29,y:35.55,t:'fog',r:'sprout'},
+  tho2:{n:(__E?'Statue Canyon':'Hẻm Tượng Đá'),c:'tho',x:50.34,y:35.55,t:'canyon',r:'sprout'},
+  hoa:{n:(__E?'Red Volcano':'Núi Lửa Đỏ'),c:'hoa',x:73.40,y:35.55,t:'lava',r:'sprout'},
+  thuy:{n:(__E?'Mirror Lake':'Hồ Gương'),c:'thuy',x:4.09,y:50.73,t:'fog',r:'sprout'},
+  thuy2:{n:(__E?'Water Palace':'Thủy Cung'),c:'thuy',x:27.29,y:50.73,t:'spring',r:'sprout'},
+  duong:{n:(__E?'Sun Temple':'Đền Mặt Trời'),c:'duong',x:50.34,y:50.73,t:'peak',r:'sprout'},
+  hoa2:{n:(__E?'Lava Keep':'Thành Lửa'),c:'hoa',x:73.40,y:50.73,t:'lava',r:'sprout'},
+  phong:{n:(__E?'Wind Hills':'Đồi Gió'),c:'phong',x:4.09,y:65.82,t:'arena',r:'sprout'},
+  phong2:{n:(__E?'Cloud Isles':'Đảo Mây'),c:'phong',x:27.29,y:65.82,t:'peak',r:'sprout'},
+  duong2:{n:(__E?'Golden Desert':'Sa Mạc Vàng'),c:'duong',x:50.34,y:65.82,t:'mine',r:'sprout'},
+  dan:{n:(__E?'Alchemy Town':'Phố Luyện Đan'),c:'dan',x:73.40,y:65.82,t:'forge',r:'sprout'},
+  doc:{n:(__E?'Poison Marsh':'Đầm Độc'),c:'doc',x:4.09,y:80.55,t:'mine',r:'sprout'},
+  doc2:{n:(__E?'Thorn Jungle':'Rừng Gai'),c:'doc',x:27.29,y:80.55,t:'swamp',r:'sprout'},
+  am:{n:(__E?'Night Valley':'Thung Lũng Đêm'),c:'am',x:50.34,y:80.55,t:'swamp',r:'sprout'},
+  am2:{n:(__E?'Moon Graves':'Mộ Trăng'),c:'am',x:73.40,y:80.55,t:'fog',r:'sprout'}
 };
 const ADJ=[['moc','hoa'],['hoa','tho'],['moc','thuy'],['hoa','loi'],['tho','kim'],['thuy','loi'],['loi','kim'],['thuy','phong'],['loi','duong'],['kim','bang'],['phong','duong'],['duong','bang'],['phong','doc'],['duong','doc'],['duong','am'],['bang','am'],['doc','am']];
 const TIER=[{n:(__E?'Disciple':'Môn đồ'),lvl:1,lp:5000,gold:40},{n:(__E?'Adept':'Cao đồ'),lvl:3,lp:5500,gold:70},{n:(__E?'Grandmaster':'Chưởng môn'),lvl:5,lp:6000,gold:150}];
@@ -2949,7 +2982,7 @@ const BOSS={x:170,y:345,lp:8000,gold:500};
 function tStars(k){ return (prof.tour.stars[k]|0); }
 function regionOpen(el){ if(el===prof.starter||(!REG[prof.starter]&&el==='moc')) return true; return ADJ.some(a=>(a[0]===el&&tStars(a[1]+'-2')>0)||(a[1]===el&&tStars(a[0]+'-2')>0)); }
 // ----- Vận hành: version.json trên trang web giữ số bản mới nhất, lịch bảo trì và công tắc góp ý -----
-const VER=2; let SV=null, svReady=false, svAt=0, fbKind='bug', fbText='', fbBusy=false;
+const VER=3; let SV=null, svReady=false, svAt=0, fbKind='bug', fbText='', fbBusy=false;
 function dayOf(ms){ const d=new Date(ms); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
 function hm(ms){ const d=new Date(ms), p=x=>(x<10?'0':'')+x; return p(d.getHours())+':'+p(d.getMinutes()); }
 function checkVer(){ if(!NET||typeof fetch!=='function') return Promise.resolve();
@@ -2971,15 +3004,27 @@ function sendFb(){ const e=document.getElementById('fbt'); if(e) fbText=e.value;
   NET.set('feedback/'+me.uid+'_'+Math.floor(nowMs()/600000),{uid:me.uid,name:me.name,kind:fbKind,text:t,ver:VER,t:NET.TS}).then(()=>{ fbBusy=false; fbText=''; if(overlay==='feedback') overlay=null; toast((__E?'Feedback sent. Thank you!':'Đã gửi góp ý. Cảm ơn bạn!')); sfx.coin(); render(); },e=>{ fbBusy=false; toast(e&&e.code==='permission-denied'?(__E?'One message every 10 minutes. Please try again later':'Mỗi 10 phút gửi được một góp ý, lát nữa gửi tiếp nhé'):(__E?'Not sent. Check your connection and try again':'Chưa gửi được, kiểm tra mạng rồi thử lại')); }); }
 function nowMs(){ return (window.__now||Date.now())+skew; }
 function hourNow(){ return new Date(nowMs()).getHours(); }
-function rndHour(){ return 7+Math.floor(Math.random()*16); }
-function landInit(){ const L=prof.land=prof.land||{}; L.own=L.own||{}; L.npc=L.npc||{}; L.tried=L.tried||{}; if(L.gate==null) L.gate=20; Object.keys(REG).forEach(e=>{ if(L.npc[e]==null) L.npc[e]=rndHour(); if(me&&LD) L.npc[e]=LD[e]?LD[e].gate:sharedHour(e); }); return L; }
+let hrDay='', hrPerm=[], mapScr=0;
+// Mỗi ngày xáo 24 giờ cho 24 vùng. Vùng có chủ giữ giờ chủ chọn; vùng máy nào trúng giờ đó thì nhận lại giờ gốc của vùng có chủ.
+function dayPerm(){ const d=today(); if(hrDay!==d){ const r=seedRng('gio'+d), a=[]; for(let i=0;i<24;i++) a.push(i); for(let i=23;i>0;i--){ const k=Math.floor(r()*(i+1)), t=a[i]; a[i]=a[k]; a[k]=t; } hrPerm=a; hrDay=d; } return hrPerm; }
+function heldGate(e){ const o=prof.land.own[e]; return o?(o.gate==null?20:o.gate):me&&LD&&LD[e]?LD[e].gate:null; }
+function landHours(){ const K=Object.keys(REG), P=dayPerm(), used={}, H={};
+  K.forEach(e=>{ const g=heldGate(e); if(g!=null){ H[e]=g; if(used[g]==null) used[g]=e; } });
+  K.forEach((e,i)=>{ if(H[e]!=null) return; let h=P[i], n=0; while(used[h]!=null&&n++<24) h=P[K.indexOf(used[h])]; H[e]=h; });
+  return H; }
+function gateTaken(h,but){ return Object.keys(REG).find(e=>e!==but&&(heldGate(e)===h||(prof.land.own[e]&&prof.land.own[e].gateNew===h))); }
+function landInit(){ const L=prof.land=prof.land||{}; L.own=L.own||{}; L.tried=L.tried||{}; Object.keys(L.own).forEach(e=>{ if(!REG[e]) delete L.own[e]; else if(L.own[e].gate==null) L.own[e].gate=L.gate==null?20:L.gate; }); L.npc=landHours(); return L; }
 function landCount(){ return prof&&prof.land&&prof.land.own?Object.keys(prof.land.own).length:0; }
 function landGold(e){ const o=prof.land.own[e]; return o?Math.floor(Math.min(LAND_CAP,Math.max(0,(nowMs()-o.last)/3600000))*LAND_RATE):0; }
 function landTotal(){ return Object.keys(prof.land.own).reduce((a,e)=>a+landGold(e),0); }
-function landLose(e,msg){ delete prof.land.own[e]; if(me&&NET) NET.del('lands/'+e).catch(()=>{}); prof.land.npc[e]=rndHour(); if(msg) toast(msg); }
+function landLose(e,msg){ delete prof.land.own[e]; if(LD) delete LD[e]; if(me&&NET) NET.del('lands/'+e).catch(()=>{}); else if(NET) (prof.land.drop=prof.land.drop||[]).push(e); prof.land.npc=landHours(); if(msg) toast(msg); }
 function deckDiff(a,b){ const c={}; a.forEach(x=>c[x]=(c[x]||0)+1); let d=0; b.forEach(x=>{ if(c[x]>0) c[x]--; else d++; }); return d; }
 function landTick(){ if(!prof) return; const L=landInit(), d=today(); let ch=false;
-  if(L.gateNew!=null&&L.gateSet!==d){ L.gate=L.gateNew; L.gateNew=null; ch=true; netLands(); }
+  if(!me||LD){ let mv=false; const K=Object.keys(REG);
+    Object.keys(L.own).forEach(e=>{ const o=L.own[e];
+      if(o.gateNew!=null&&o.gateSet!==d){ if(gateTaken(o.gateNew,e)) toast(REG[e].n+(__E?': another player already holds the hour you chose, still opens at ':': giờ đã chọn vừa có người khác giữ, vẫn mở cửa lúc ')+o.gate+(__E?':00':' giờ')); else o.gate=o.gateNew; o.gateNew=null; mv=true; }
+      if(K.slice(0,K.indexOf(e)).some(x=>heldGate(x)===o.gate)){ for(let k=0;k<24;k++){ const h=(o.gate+k)%24; if(!gateTaken(h,e)){ o.gate=h; mv=true; break; } } } });
+    if(mv){ ch=true; netLands(); L.npc=landHours(); } }
   if(L.bo&&L.bo.day!==d&&!S){ L.bo=null; ch=true; }
   if(landCount()){
     if(!L.deck){ L.deck=prof.deck.slice(); ch=true; }
@@ -2987,10 +3032,12 @@ function landTick(){ if(!prof) return; const L=landInit(), d=today(); let ch=fal
     if(df>0){ if(L.chgDay!==d){ L.chgDay=d; L.chg=0; } L.chg+=df; L.deck=prof.deck.slice(); ch=true; if(L.chg<=LAND_SWAP) netLands();
       if(L.chg>LAND_SWAP){ Object.keys(L.own).forEach(e=>landLose(e)); L.raid=null; L.bo=null; L.deck=null; toast((__E?'Changed more than ':'Đổi quá ')+LAND_SWAP+(__E?' cards today: all held lands are lost':' lá trong ngày: mất hết vùng đang giữ')); } }
   } else if(L.deck){ L.deck=null; ch=true; }
-  if(L.raid&&L.raid.day!==d&&(svReady||!NET)){ if(L.own[L.raid.el]&&!maintHit(L.raid.day,L.gate,1)) landLose(L.raid.el,(__E?'No one defended ':'Không ai thủ ')+REG[L.raid.el].n+(__E?': the land is lost':': vùng đã mất')); L.raid=null; ch=true; }
-  if(!L.raid&&L.lastRaid!==d&&landCount()&&hourNow()>=L.gate&&maintState()!=='on'&&!maintHit(d,L.gate)){ L.raid={el:rnd(Object.keys(L.own)),day:d,foe:rnd(Game.PLAY)}; L.lastRaid=d; ch=true; toast((__E?'Gate hour: ':'Tới giờ mở cửa: ')+REG[L.raid.el].n+(__E?' is under attack':' đang bị công')); }
+  if(L.raid&&L.raid.day!==d&&(svReady||!NET)){ if(L.own[L.raid.el]&&!maintHit(L.raid.day,heldGate(L.raid.el),1)) landLose(L.raid.el,(__E?'No one defended ':'Không ai thủ ')+REG[L.raid.el].n+(__E?': the land is lost':': vùng đã mất')); L.raid=null; ch=true; }
+  if(!L.raid&&L.lastRaid!==d&&landCount()&&maintState()!=='on'){ const can=Object.keys(L.own).filter(e=>L.own[e].got!==d);
+    if(can.length){ if(!L.pick||L.pick.day!==d||can.indexOf(L.pick.el)<0){ L.pick={day:d,el:rnd(can)}; ch=true; }
+      const g=heldGate(L.pick.el); if(hourNow()>=g&&!maintHit(d,g)){ L.raid={el:L.pick.el,day:d,foe:rnd(Game.PLAY)}; L.lastRaid=d; ch=true; toast((__E?'Gate hour: ':'Tới giờ mở cửa: ')+REG[L.raid.el].n+(__E?' is under attack':' đang bị công')); } } }
   if(ch) persist(); }
-function startLand(noCall){ const b=prof.land&&prof.land.bo; if(!b) return; if(b.kind==='atk'&&b.own&&!noCall&&me&&NET){ callOwner(b); return; } const g=REG[b.el], oe=b.kind==='atk'?b.el:b.foe; curReg=b.el; overlay=null;
+function startLand(noCall){ const b=prof.land&&prof.land.bo; if(!b) return; if(b.kind==='atk'&&b.own&&!noCall&&me&&NET){ callOwner(b); return; } const g=REG[b.el], oe=b.kind==='atk'?g.c:b.foe; curReg=b.el; overlay=null;
   beginGame(prof.deck,b.kind==='atk'&&b.deck?b.deck.slice():aiDeck(oe,3),{mode:'land',oppEl:oe,el:b.el,kind:b.kind},{terr:[g.t,g.t,g.t],lp:[null,b.kind==='atk'?5500:5000]},b.own&&b.kind==='atk'?b.name+(__E?' (bot defending)':' (máy thủ thay)'):(b.kind==='atk'?(__E?'Garrison of ':'Trấn thủ '):(__E?'Raiders at ':'Quân công '))+g.n); }
 function towerCards(n,rare){ const out=[]; for(let i=0;i<n+(rare?1:0);i++){ const el=rnd(Game.PLAY), pool=(i>=n?Game.RARES[el]:commons(el).filter(id=>Game.RARES[el].indexOf(id)<0)).filter(id=>(prof.col[id]||0)<maxCopies(id)); if(!pool.length){ prof.gold+=DUP; continue; } const id=rnd(pool); prof.col[id]=(prof.col[id]||0)+1; out.push(id); } return out; }
 function cardList(a){ return a&&a.length?(__E?'<p>Cards received: ':'<p>Nhận lá: ')+a.map(id=>C[id].icon+' '+C[id].name).join(', ')+'</p>':''; }
@@ -3325,7 +3372,7 @@ const ACH=[
   {id:'rk4',name:(__E?'Reach Diamond':'Lên hạng Kim Cương'),gold:800,need:700,get:p=>p.rank.best},
   {id:'tr1',name:(__E?'Capture your first land':'Chiếm vùng đất đầu tiên'),gold:150,need:1,get:p=>p.stats.landMax|0},
   {id:'tr11',name:(__E?'Hold 5 lands at once':'Giữ cùng lúc 5 vùng'),gold:500,need:5,get:p=>p.stats.landMax|0},
-  {id:'trb',name:(__E?'Hold all 11 lands':'Giữ cả 11 vùng'),gold:1000,need:11,get:p=>p.stats.landMax|0},
+  {id:'trb',name:(__E?'Hold 11 regions at once':'Giữ cùng lúc 11 vùng'),gold:1000,need:11,get:p=>p.stats.landMax|0},
   {id:'t3',name:(__E?'Reach floor 3 of the tower':'Leo tới tầng 3 của tháp'),gold:150,need:3,get:p=>p.stats.towerBest},
   {id:'t7',name:(__E?'Clear the 7-floor tower':'Phá đảo tháp 7 tầng'),gold:600,need:1,get:p=>p.stats.towerClears},
   {id:'tut',name:(__E?'Finish the tutorial match':'Chơi xong ván hướng dẫn'),gold:100,need:1,get:p=>p.stats.tut},
@@ -3392,7 +3439,7 @@ function renderHome(){
   if(prof.unl==null){ prof.unl=lv; persist(); }
   else if(lv>prof.unl){ UNL_ORDER.slice(prof.unl,lv).forEach(k=>{ toast((__E?'Unlocked: ':'Mở khóa: ')+UNL_TEXT[k]); if(k==='shop'){ prof.tix++; toast((__E?'Gift: 1 free pack ticket':'Tặng 1 vé gói bài miễn phí')); } }); prof.unl=lv; try{ sfx.ach(); }catch(e){} persist(); }
   const els=elsOf(prof.deck), done=ACH.filter(a=>prof.ach[a.id]).length, dq=prof.daily.q, dn=dq.filter(q=>q.done).length, nx=dq.find(q=>!q.done), nk=UNL_ORDER.find(k=>!U(k));
-  const modes=(U('tour')?(__E?'<button class="ghost strong" data-a="tour">Conquest<small>':'<button class="ghost strong" data-a="tour">Chiếm đất<small>')+landCount()+(__E?'/11 lands</small></button>':'/11 vùng</small></button>'):'')+(U('tower')?(__E?'<button class="ghost strong" data-a="tower">Tower':'<button class="ghost strong" data-a="tower">Leo tháp')+(prof.run?(__E?'<small>floor ':'<small>tầng ')+prof.run.floor+'/'+FLOORS+'</small>':'')+'</button>':'')+(U('rank')?(__E?'<button class="ghost strong" data-a="practice">Practice</button>':'<button class="ghost strong" data-a="practice">Đấu tập</button>'):'');
+  const modes=(U('tour')?(__E?'<button class="ghost strong" data-a="tour">Conquest<small>':'<button class="ghost strong" data-a="tour">Chiếm đất<small>')+landCount()+(__E?'/24 regions</small></button>':'/24 vùng</small></button>'):'')+(U('tower')?(__E?'<button class="ghost strong" data-a="tower">Tower':'<button class="ghost strong" data-a="tower">Leo tháp')+(prof.run?(__E?'<small>floor ':'<small>tầng ')+prof.run.floor+'/'+FLOORS+'</small>':'')+'</button>':'')+(U('rank')?(__E?'<button class="ghost strong" data-a="practice">Practice</button>':'<button class="ghost strong" data-a="practice">Đấu tập</button>'):'');
   const menu=(U('shop')?(__E?'<button class="ghost" data-a="shop">Shop</button><button class="ghost" data-a="cards">Cards</button>':'<button class="ghost" data-a="shop">Cửa hàng</button><button class="ghost" data-a="cards">Bài</button>'):'')+(U('quest')?(__E?'<button class="ghost" data-a="ach">Achievements<small>':'<button class="ghost" data-a="ach">Thành tựu<small>')+done+'/'+ACH.length+'</small></button>':'');
   homeBody.innerHTML=opsHTML()+
     (__E?'<div class="stats"><span class="coin" aria-label="Gold">':'<div class="stats"><span class="coin" aria-label="Vàng">')+prof.gold+(__E?'</span><small>Wins ':'</span><small>Thắng ')+prof.wins+(__E?' · Losses ':' · Thua ')+prof.losses+(prof.draws?(__E?' · Draws ':' · Hòa ')+prof.draws:'')+'</small>'+(SV&&SV.fb?(__E?'<button class="mini quiet" data-a="feedback">Feedback</button>':'<button class="mini quiet" data-a="feedback">Góp ý</button>'):'')+(__E?'<button class="mini quiet" data-a="settings" aria-label="Settings">⚙</button></div>':'<button class="mini quiet" data-a="settings" aria-label="Cài đặt">⚙</button></div>')+
@@ -3674,7 +3721,7 @@ function settle(kind){ // kind: win | lose | draw | retreat
     if(kind==='win'){ prof.wins++; const e=elsOf(prof.deck,true)[0]; if(e) prof.stats.elWins[e]=1; } else if(kind==='draw') prof.draws++; else prof.losses++;
     if(bo){ if(kind==='win'||(kind==='draw'&&bo.kind==='def')) bo.w++; else bo.l++; endInfo.w=bo.w; endInfo.l=bo.l;
       if(bo.w>=2||bo.l>=2){ const won=bo.w>=2; endInfo.done=won?'win':'lose';
-        if(bo.kind==='atk'){ if(won){ L.own[bo.el]={last:nowMs()}; netCapture(bo.el); if(!L.deck) L.deck=prof.deck.slice(); prof.stats.landMax=Math.max(prof.stats.landMax|0,landCount()); } }
+        if(bo.kind==='atk'){ if(won){ L.own[bo.el]={last:nowMs(),gate:L.npc[bo.el],got:today()}; netCapture(bo.el); if(!L.deck) L.deck=prof.deck.slice(); prof.stats.landMax=Math.max(prof.stats.landMax|0,landCount()); } }
         else { if(!won) landLose(bo.el); L.raid=null; }
         L.bo=null; } }
     overlay='result';
@@ -3896,20 +3943,25 @@ function renderLayer(){
   } else if(overlay==='reset'||overlay==='reset2'){
     h='<div class="sheet result"><h2>'+(overlay==='reset'?(__E?'Erase progress?':'Xóa tiến trình?'):(__E?'Really erase?':'Chắc chắn xóa?'))+'</h2><p>'+(overlay==='reset'?(__E?'This erases all gold, cards, decks, rank points, achievements, Journey and tower progress. You will choose a starting clan again.':'Xóa hết vàng, bài, bộ bài, điểm hạng, thành tựu, tiến độ du đấu và leo tháp. Bạn sẽ chọn lại tộc khởi đầu.'):(__E?'This cannot be undone. You currently have ':'Xóa rồi không lấy lại được. Hiện có ')+prof.gold+(__E?' gold, ':' vàng, ')+Object.keys(prof.col).length+(__E?' kinds of cards, rank ':' loại lá, hạng ')+RANKS[rankOf(prof.rank.pts)].n+'.')+(__E?'</p><div class="row"><button class="ghost" data-a="close">Keep</button><button class="ghost danger" data-a="':'</p><div class="row"><button class="ghost" data-a="close">Giữ lại</button><button class="ghost danger" data-a="')+(overlay==='reset'?'reset2':'wipe')+'">'+(overlay==='reset'?(__E?'Continue':'Tiếp tục xóa'):(__E?'Erase everything':'Xóa hết'))+'</button></div></div>';
   } else if(overlay==='tour'){
-    landTick(); const L=prof.land, els=Object.keys(REG), tot=landTotal(), hr=hourNow();
-    h=(__E?'<div class="sheet"><div class="head"><h2>Conquest</h2><span class="note">Holding ':'<div class="sheet"><div class="head"><h2>Chiếm đất</h2><span class="note">Giữ ')+landCount()+'/'+els.length+(__E?' lands · it is now ':' vùng · bây giờ ')+hr+(__E?':00</span></div><p class="note">Each land opens its gate for 1 hour a day. Come at that hour and win 2 of 3 games to capture it. A land you hold earns ':' giờ</span></div><p class="note">Mỗi vùng chỉ mở cửa 1 giờ mỗi ngày. Tới đúng giờ đó, thắng 2 trong 3 ván để chiếm. Vùng đang giữ sinh ')+LAND_RATE+(__E?' gold per hour, storing up to ':' vàng mỗi giờ, tích tối đa ')+LAND_CAP+(__E?' hours.</p>':' giờ.</p>')+
+    landTick(); const L=landInit(), els=Object.keys(REG), tot=landTotal(), hr=hourNow(), at=h=>els.find(e=>L.npc[e]===h), who=e=>L.own[e]?(__E?'you':'bạn'):me&&LD&&LD[e]?esc(LD[e].name):'';
+    const op=at(hr), nx=[1,2,3].map(k=>(hr+k)%24).filter(k=>at(k));
+    const ps=document.querySelector('.mapw'); if(ps) mapScr=ps.scrollTop;
+    h=(__E?'<div class="sheet full"><div class="head"><h2>Conquest</h2><span class="note">Holding ':'<div class="sheet full"><div class="head"><h2>Chiếm đất</h2><span class="note">Giữ ')+landCount()+'/'+els.length+(__E?' lands · it is now ':' vùng · bây giờ ')+hr+(__E?':00</span></div><div class="scroll mapw">':' giờ</span></div><div class="scroll mapw">')+
       (L.raid?'<div class="box tutb"><div class="grow"><b>'+REG[L.raid.el].n+(__E?' is under attack</b><small>Win 2 of 3 games; a draw counts as your win. If you do not defend today, the land is lost.</small></div><button class="mini" data-a="defend">Defend</button></div>':' đang bị công</b><small>Thủ 2 trong 3 ván, hòa tính bạn thắng. Hết hôm nay không thủ là mất vùng.</small></div><button class="mini" data-a="defend">Thủ thành</button></div>'):'')+
       (L.bo&&L.bo.kind==='atk'?(__E?'<div class="box tutb"><div class="grow"><b>Attacking ':'<div class="box tutb"><div class="grow"><b>Đang công ')+REG[L.bo.el].n+' · '+L.bo.w+' – '+L.bo.l+(__E?'</b></div><button class="mini" data-a="landnext">Next game</button></div>':'</b></div><button class="mini" data-a="landnext">Ván tiếp</button></div>'):'')+
-      (__E?'<svg class="map" viewBox="0 0 340 325" role="group" aria-label="Map of the lands">':'<svg class="map" viewBox="0 0 340 325" role="group" aria-label="Bản đồ các vùng">')+
-      ADJ.map(a=>'<line x1="'+REG[a[0]].x+'" y1="'+REG[a[0]].y+'" x2="'+REG[a[1]].x+'" y2="'+REG[a[1]].y+'" class="'+(L.own[a[0]]||L.own[a[1]]?'rd on':'rd')+'"/>').join('')+
-      els.map(e=>{ const g=REG[e], mine=!!L.own[e];
-        return '<g class="nd el-'+e+(mine?' done':'')+'" data-a="node" data-el="'+e+'" tabindex="0" role="button" aria-label="'+g.n+'"><circle cx="'+g.x+'" cy="'+g.y+'" r="24"/><text x="'+g.x+'" y="'+(g.y-2)+'" class="t1">'+(me&&LD&&LD[e]&&!mine?LD[e].name.slice(0,8):HAN[e])+'</text><text x="'+g.x+'" y="'+(g.y+12)+'" class="t2">'+(mine?'+'+landGold(e)+(__E?' gold':' vàng'):(L.npc[e]===hr?(__E?'open now':'đang mở'):L.npc[e]+(__E?':00':' giờ')))+'</text><text x="'+g.x+'" y="'+(g.y+38)+'" class="t3">'+g.n+'</text></g>'; }).join('')+'</svg>'+
-      '<div class="row"><button class="go" style="flex:1" data-a="collect"'+(tot?'':' disabled')+'>Thu '+tot+(__E?' gold</button><button class="ghost" data-a="close">Close</button></div>':' vàng</button><button class="ghost" data-a="close">Đóng</button></div>')+
-      (landCount()?(__E?'<p class="note">Your gate hour: ':'<p class="note">Giờ mở cửa của bạn: ')+L.gate+(__E?':00':' giờ')+(L.gateNew!=null?(__E?' (from tomorrow: ':' (từ mai: ')+L.gateNew+(__E?':00)':' giờ)'):'')+(__E?' <button class="mini quiet" data-a="gate" data-d="-1" aria-label="One hour earlier">−</button> <button class="mini quiet" data-a="gate" data-d="1" aria-label="One hour later">+</button><br>Your garrison deck is locked: changed today ':' <button class="mini quiet" data-a="gate" data-d="-1" aria-label="Sớm hơn 1 giờ">−</button> <button class="mini quiet" data-a="gate" data-d="1" aria-label="Muộn hơn 1 giờ">+</button><br>Bộ bài trấn thủ bị khóa: hôm nay đã đổi ')+(L.chgDay===today()?L.chg:0)+'/'+LAND_SWAP+(__E?' cards. Change more and you lose every land.</p>':' lá. Đổi quá là mất hết vùng.</p>'):'')+'</div>';
+      (op?(__E?'<div class="box"><div class="grow"><b>Open now: ':'<div class="box"><div class="grow"><b>Đang mở: ')+REG[op].n+(who(op)?' ('+who(op)+')':'')+'</b><small>'+(nx.length?(__E?'Next: ':'Kế tiếp: ')+nx.map(k=>k+(__E?':00 ':' giờ ')+REG[at(k)].n).join(', '):'')+'</small></div><button class="mini" data-a="node" data-el="'+op+'">Xem</button></div>':'')+
+      (__E?'<div class="wmap mapart" role="group" aria-label="Region map">':'<div class="wmap mapart" role="group" aria-label="Bản đồ các vùng">')+
+      els.map(e=>{ const g=REG[e], mine=!!L.own[e], w=who(e), on=L.npc[e]===hr;
+        return '<button class="rg el-'+g.c+(mine?' mine':w?' held':'')+(on?' on':'')+'" style="left:'+g.x+'%;top:'+g.y+'%" data-a="node" data-el="'+e+'">'+(w?'<span class="fl">'+(mine?(__E?'Yours':'Của bạn'):w)+'</span>':'')+'<span class="tg"><b>'+g.n+'</b><i>'+(on?(__E?'open now':'đang mở'):L.npc[e]+(__E?':00':' giờ'))+(mine?' · +'+landGold(e):'')+'</i></span></button>'; }).join('')+'</div>'+
+      (__E?'<p class="note">One region is open at every hour of the day. In that hour, win 2 of 3 games to take it. Regions you hold earn ':'<p class="note">Mỗi giờ trong ngày luôn có một vùng mở cửa. Tới đúng giờ đó, thắng 2 trong 3 ván để chiếm. Vùng đang giữ sinh ')+LAND_RATE+(__E?' gold per hour, storing up to ':' vàng mỗi giờ, tích tối đa ')+LAND_CAP+(__E?' hours. Tap your own region to change its opening hour.</p>':' giờ. Chạm vùng của bạn để đổi giờ mở cửa.</p>')+
+      (landCount()?(__E?'<p class="note">Your garrison deck is locked: changed today ':'<p class="note">Bộ bài trấn thủ bị khóa: hôm nay đã đổi ')+(L.chgDay===today()?L.chg:0)+'/'+LAND_SWAP+(__E?' cards. Change more and you lose every land.</p>':' lá. Đổi quá là mất hết vùng.</p>'):'')+'</div>'+
+      '<div class="row"><button class="go" style="flex:1;font-size:17px;padding:10px" data-a="collect"'+(tot?'':' disabled')+'>Thu '+tot+(__E?' gold</button><button class="ghost" data-a="close">Close</button></div></div>':' vàng</button><button class="ghost" data-a="close">Đóng</button></div></div>');
   } else if(overlay==='region'){
-    const L=landInit(), g=REG[curReg], mine=!!L.own[curReg], hr=hourNow(), open=hr===L.npc[curReg], tried=L.tried[curReg]===today();
-    h='<div class="sheet el-'+curReg+'"><div class="head"><h2>'+g.n+'</h2><span class="note">'+(mine?(__E?'you hold it':'bạn đang giữ'):me&&LD&&LD[curReg]?LD[curReg].name+(__E?' holds it':' đang giữ'):(__E?'held by the ':'tộc ')+HAN[curReg]+(__E?' tribe':' trấn thủ'))+(__E?'</span></div><p class="note">Terrain on all 3 lanes: ':'</span></div><p class="note">Địa hình cả 3 làn: ')+Game.TERR[g.t].icon+' '+Game.TERR[g.t].name+'. '+Game.TERR[g.t].text+'</p>'+
-      (mine?(__E?'<p>Stored ':'<p>Đã tích ')+landGold(curReg)+(__E?' gold. Every day at ':' vàng. Mỗi ngày tới ')+L.gate+(__E?':00 raiders attack one of your lands.</p>':' giờ sẽ có quân tới công một vùng của bạn.</p>'):(__E?'<p>Gate opens at ':'<p>Mở cửa lúc ')+L.npc[curReg]+(__E?':00 every day, it is now ':' giờ mỗi ngày, bây giờ ')+hr+(__E?':00. The garrison has 5500 life points. You can attack this land once a day.</p>':' giờ. Trấn thủ có 5500 điểm gốc. Mỗi ngày chỉ được công vùng này 1 lần.</p>'))+
+    const L=landInit(), g=REG[curReg], mine=!!L.own[curReg], o=L.own[curReg], hr=hourNow(), open=hr===L.npc[curReg], tried=L.tried[curReg]===today(), pk=mine?(o.gateNew!=null?o.gateNew:o.gate):0;
+    const ps=document.querySelector('.mapw'); if(ps) mapScr=ps.scrollTop;
+    h='<div class="sheet el-'+g.c+'"><div class="rgart mapart" style="background-position:'+((g.x/100*733-12)/(733-192)*100).toFixed(1)+'% '+((g.y/100*1100+8)/(1100-120)*100).toFixed(1)+'%"></div><div class="head"><h2>'+g.n+'</h2><span class="note">'+(mine?(__E?'you hold it':'bạn đang giữ'):me&&LD&&LD[curReg]?esc(LD[curReg].name)+(__E?' holds it':' đang giữ'):(__E?'held by the ':'tộc ')+HAN[g.c]+(__E?' tribe':' trấn thủ'))+(__E?'</span></div><p class="note">Terrain on all 3 lanes: ':'</span></div><p class="note">Địa hình cả 3 làn: ')+Game.TERR[g.t].icon+' '+Game.TERR[g.t].name+'. '+Game.TERR[g.t].text+'</p>'+
+      (mine?(__E?'<p>Stored ':'<p>Đã tích ')+landGold(curReg)+(__E?' gold stored. Opens at ':' vàng. Mở cửa lúc ')+o.gate+(__E?':00 every day':' giờ mỗi ngày')+(o.gateNew!=null?(__E?', from tomorrow ':', từ mai đổi sang ')+o.gateNew+(__E?':00':' giờ'):'')+(__E?'.</p><p class="note">Pick an hour you can defend. Faded hours belong to other held regions.</p><div class="hrs" role="group" aria-label="Opening hour">':'.</p><p class="note">Chọn giờ bạn thủ được. Giờ mờ là giờ vùng khác đang có chủ giữ.</p><div class="hrs" role="group" aria-label="Giờ mở cửa">')+Array.from({length:24},(_,k)=>'<button data-a="gate" data-h="'+k+'" aria-pressed="'+(k===pk)+'"'+(gateTaken(k,curReg)?' disabled':'')+'>'+k+'</button>').join('')+'</div>'
+        :(__E?'<p>Gate opens at ':'<p>Mở cửa lúc ')+L.npc[curReg]+(__E?':00 ':' giờ ')+(me&&LD&&LD[curReg]?(__E?'every day':'mỗi ngày'):(__E?'today':'hôm nay'))+(__E?', now ':', bây giờ ')+hr+(__E?':00. The garrison has 5500 life points. You can attack this land once a day.</p>':' giờ. Trấn thủ có 5500 điểm gốc. Mỗi ngày chỉ được công vùng này 1 lần.</p>'))+
       (__E?'<div class="row"><button class="ghost" data-a="tour">Map</button>':'<div class="row"><button class="ghost" data-a="tour">Bản đồ</button>')+(mine?'':'<button class="go" style="flex:1.4;font-size:15px;padding:10px" data-a="siege"'+(open&&!tried&&!L.bo?'':' disabled')+'>'+(tried?(__E?'Attacked today':'Hôm nay đã công'):open?(__E?'Lay siege':'Công thành'):(__E?'Not open yet':'Chưa tới giờ'))+'</button>')+'</div></div>';
   } else if(overlay==='rules'){
     h=(__E?'<div class="sheet"><h2>Rules</h2><div class="scroll"><ol class="rules">':'<div class="sheet"><h2>Luật chơi</h2><div class="scroll"><ol class="rules">')+
@@ -3936,7 +3988,7 @@ function renderLayer(){
       (__E?'<li>Gold per game. Practice gives no gold, it is only for testing decks. Conquest games give no gold; gold comes from the lands you hold. Ranked: the higher the rank the more gold, a win gives from ':'<li>Vàng mỗi trận. Đấu tập không có vàng, chỉ để thử bài. Chiếm đất không có vàng theo ván, vàng đến từ vùng đang giữ. Đấu hạng: hạng càng cao càng nhiều, thắng từ ')+REW.win+(__E?' (Bronze) to ':' (Đồng) tới ')+(REW.win+20*(RANKS.length-1))+(__E?' (Master), each rank adds 20; a loss gives from ':' (Cao Thủ), mỗi bậc hạng thêm 20; thua từ ')+REW.lose+(__E?' to ':' tới ')+(REW.lose+5*(RANKS.length-1))+'.</li>'+
       (__E?'<li>Custom decks: 15 cards, up to 2 copies each, up to 2 clans. Chaos cards are neutral and do not count toward the 2-clan limit.</li>':'<li>Bộ bài tự xếp: 15 lá, mỗi lá tối đa 2 bản, tối đa 2 tộc. Lá tộc Vô là trung lập, không tính vào giới hạn 2 tộc.</li>')+
       (__E?'<li>Ranked: you are matched with an opponent of similar rank, ':'<li>Đấu hạng: ghép với một đối thủ ngang hạng, mỗi lượt ')+TURN_SEC+(__E?' seconds per turn, win +':' giây, thắng +')+RANK_WIN+(__E?' rank points, loss −':' điểm hạng, thua −')+RANK_LOSE+(__E?'. When signed in, the game looks for another player first; after 15 seconds with nobody you play a bot (the name says "bot").</li>':'. Khi đã đăng nhập, game tìm người chơi khác trước; sau 15 giây chưa có ai thì đấu với máy (tên có chữ "máy").</li>')+
-      (__E?'<li>Journey: a map of 11 regions with 3 opponents each. Defeat the Grandmaster to open neighbouring regions and receive a rare card. Defeat all 11 Grandmasters to open Infinity Peak.</li>':'<li>Du đấu: bản đồ 11 vùng, mỗi vùng 3 đấu thủ. Hạ Chưởng môn để mở vùng kề bên và nhận một lá hiếm. Hạ đủ 11 Chưởng môn thì mở Đỉnh Vô Cực.</li>')+
+      (__E?'<li>Conquest: 24 regions, exactly one opens at each hour of the day. Win 2 of 3 games within that hour to take it. Holders pick the opening hour of each region; a change takes effect the next day. Once a day an army may attack one of your regions; if you do not defend, you lose it.</li>':'<li>Chiếm đất: bản đồ 24 vùng, mỗi giờ trong ngày có đúng một vùng mở cửa. Thắng 2 trong 3 ván trong giờ đó là chiếm được. Người giữ tự chọn giờ mở cửa cho từng vùng, đổi giờ thì có hiệu lực từ ngày mai. Mỗi ngày có thể có quân tới công một vùng của bạn, không thủ là mất.</li>')+
       (__E?'<li>Tower: ':'<li>Leo tháp: ')+FLOORS+(__E?' floors in a row, with your own deck or a clan\'s base deck. Before each floor you see the opponent\'s clan, Boss and relics. After each win pick 1 of 3 cards or relics; card rewards always include one that counters the next floor\'s clan. From floor 5 the CPU has relics. One loss ends the run.</li>':' tầng liên tiếp, leo bằng bộ bài của bạn hoặc bộ bài gốc của một tộc. Trước mỗi tầng được xem tộc, Trùm và bảo vật của đối thủ. Thắng mỗi tầng chọn 1 trong 3 lá hoặc bảo vật; khi thưởng là lá thì luôn có một lá khắc tộc của tầng kế. Tầng 5 trở lên máy có bảo vật. Thua là hết lượt leo.</li>')+
       (__E?'<li>Flying: a flying monster hits LP directly over the opposing monster, unless that monster is on Guard. The opposing monster can only destroy it with higher ATK, and deals no extra damage.</li>':'<li>Bay: quái bay đánh thẳng vào điểm gốc qua đầu quái đối diện, trừ khi quái đối diện đang Thủ. Quái đối diện chỉ hủy được nó nếu Công cao hơn, và không gây thêm sát thương.</li>')+
       (__E?'<li>Elusive: cannot be targeted by the opponent\'s spells and effects. Flying and Elusive monsters dodge field-wide ATK reductions. Pierce: damage cannot be reduced or blocked.</li>':'<li>Lẩn: không bị phép và hiệu ứng của đối thủ nhắm tới. Quái Bay và quái Lẩn né được các hiệu ứng trừ Công lan cả sân. Xuyên giáp: sát thương không bị giảm hay chặn.</li>')+
@@ -3945,7 +3997,7 @@ function renderLayer(){
       (__E?'</ol></div><button class="ghost" data-a="close">Close</button></div>':'</ol></div><button class="ghost" data-a="close">Đóng</button></div>');
   }
   layer.innerHTML='<div class="over" data-a="shade">'+h+'</div>'+(zoom?zoomHTML():''); const ntr=layer.querySelector('.trow'); if(ntr) ntr.scrollLeft=kx;
-  const now=layer.querySelector('.scroll'); if(now&&keep) now.scrollTop=keep;
+  const now=layer.querySelector('.scroll'); if(now&&keep) now.scrollTop=keep; if(now&&now.classList.contains('mapw')) now.scrollTop=mapScr;
 }
 
 /* ---------- Vuốt xé gói ---------- */
@@ -4001,7 +4053,7 @@ document.addEventListener('click',function(ev){
   if(a==='defend'){ const L=landInit(); if(L.raid){ if(!L.bo||L.bo.kind!=='def') L.bo={el:L.raid.el,kind:'def',foe:L.raid.foe,w:0,l:0,day:today()}; persist(); startLand(); } return; }
   if(a==='landnext'){ startLand(); return; }
   if(a==='collect'){ const L=landInit(), g=landTotal(); if(g){ Object.keys(L.own).forEach(e=>{ if(landGold(e)) L.own[e].last=nowMs(); }); netLands(true); prof.gold+=g; sfx.coin(); toast('Thu '+g+(__E?' gold from your lands':' vàng từ các vùng')); persist(); renderHome(); render(); } return; }
-  if(a==='gate'){ const L=landInit(); L.gateNew=((L.gateNew!=null?L.gateNew:L.gate)+(+b.dataset.d)+24)%24; L.gateSet=today(); persist(); render(); return; }
+  if(a==='gate'){ const L=landInit(), o=L.own[curReg], hh=+b.dataset.h; if(!o||gateTaken(hh,curReg)) return; o.gateNew=hh===o.gate?null:hh; o.gateSet=today(); persist(); render(); return; }
   if(a==='reset'||a==='reset2'){ overlay=a; render(); return; }
   if(a==='wipe'){
     baseRev=(prof.rev||0)+1;
@@ -4125,18 +4177,17 @@ async function doSignOut(){
   overlay=null; await NET.signOut(); renderHome(); render();
 }
 /* Vùng đất chung */
-function sharedHour(e){ const t=e+today(); let h=7; for(let i=0;i<t.length;i++) h=(h*31+t.charCodeAt(i))%9973; return 7+h%16; }
 function loadLands(){
   if(!me||!NET) return Promise.resolve();
-  return NET.find('lands',[],20).then(rows=>{ LD={}; rows.forEach(r=>{ r.name=clean(r.name); r.gate=r.gate|0; if(REG[r.id]&&validDeck(r.deck)) LD[r.id]=r; }); if(!prof) return; const L=landInit();
+  return NET.find('lands',[],40).then(rows=>{ LD={}; rows.forEach(r=>{ r.name=clean(r.name); r.gate=r.gate|0; if(REG[r.id]&&validDeck(r.deck)) LD[r.id]=r; }); if(!prof) return; const dr=prof.land&&prof.land.drop; if(dr){ dr.forEach(e=>{ if(LD[e]&&LD[e].uid===me.uid){ delete LD[e]; NET.del('lands/'+e).catch(()=>{}); } }); delete prof.land.drop; persist(); } const L=landInit();
     Object.keys(REG).forEach(e=>{ const o=LD[e];
-      if(o&&o.uid===me.uid){ L.own[e]={last:o.since}; if(!L.deck) L.deck=prof.deck.slice(); }
-      else if(L.own[e]){ delete L.own[e]; if(o) toast(REG[e].n+(__E?' was captured by ':' đã bị ')+o.name+(__E?' ':' chiếm')); if(L.raid&&L.raid.el===e) L.raid=null; } });
+      if(o&&o.uid===me.uid){ const w=L.own[e]||{}; L.own[e]={last:o.since,gate:o.gate,gateNew:w.gateNew,gateSet:w.gateSet,got:w.got}; if(!L.deck) L.deck=prof.deck.slice(); }
+      else if(L.own[e]){ delete L.own[e]; L.npc=landHours(); if(o) toast(REG[e].n+(__E?' was captured by ':' đã bị ')+o.name+(__E?' ':' chiếm')); if(L.raid&&L.raid.el===e) L.raid=null; } });
     if(!S) renderHome(); if(overlay==='tour'||overlay==='region') render(); }).catch(()=>{});
 }
-function landDoc(ts){ return {uid:me.uid,name:me.name,deck:prof.deck.slice(),gate:prof.land.gate|0,since:ts}; }
-function netCapture(e){ if(!me||!NET) return; NET.set('lands/'+e,landDoc(NET.TS)).then(loadLands,()=>{ delete prof.land.own[e]; toast((__E?'The server did not record the captured land':'Máy chủ chưa ghi nhận vùng vừa chiếm')); loadLands(); }); }
-function netLands(collect){ if(!me||!NET||!LD) return; Object.keys(prof.land.own).forEach(e=>{ if(!LD[e]) return; NET.update('lands/'+e,collect?{since:NET.TS}:{deck:prof.deck.slice(),gate:prof.land.gate|0}).catch(()=>{}); }); }
+function landDoc(ts,e){ return {uid:me.uid,name:me.name,deck:prof.deck.slice(),gate:prof.land.own[e].gate|0,since:ts}; }
+function netCapture(e){ if(!me||!NET) return; NET.set('lands/'+e,landDoc(NET.TS,e)).then(loadLands,()=>{ delete prof.land.own[e]; toast((__E?'The server did not record the captured land':'Máy chủ chưa ghi nhận vùng vừa chiếm')); loadLands(); }); }
+function netLands(collect){ if(!me||!NET||!LD) return; Object.keys(prof.land.own).forEach(e=>{ if(!LD[e]) return; NET.update('lands/'+e,collect?{since:NET.TS}:{deck:prof.deck.slice(),gate:prof.land.own[e].gate|0}).catch(()=>{}); }); }
 /* Đấu người: hai máy cùng tính một ván từ cùng hạt ngẫu nhiên. Nước đi gửi lên bị khóa, chỉ mở khi cả hai đã chốt. */
 function flipSides(s){ s.players.reverse(); if(s.gold) s.gold.reverse(); if(s.winner===0||s.winner===1) s.winner=1-s.winner; return s; }
 function nonce(){ const a=new Uint32Array(3); crypto.getRandomValues(a); return Array.from(a,x=>x.toString(36)).join(''); }

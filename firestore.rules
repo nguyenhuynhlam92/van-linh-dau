@@ -73,7 +73,7 @@ service cloud.firestore {
 
     match /lands/{el} {
       function shape() {
-        return el in ['moc','hoa','tho','thuy','loi','kim','phong','duong','bang','doc','am']
+        return el in ['moc','moc2','hoa','hoa2','tho','tho2','thuy','thuy2','loi','loi2','kim','kim2','phong','phong2','duong','duong2','bang','bang2','doc','doc2','am','am2','so','dan']
           && D().keys().hasOnly(['uid','name','deck','gate','since']) && D().uid == uid() && D().name is string && D().name.size() <= 20
           && deckOk(D().deck) && D().gate is int && D().gate >= 0 && D().gate < 24;
       }
