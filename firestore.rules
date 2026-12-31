@@ -24,6 +24,13 @@ service cloud.firestore {
       }
     }
 
+    // Góp ý: chỉ ghi, mỗi tài khoản một góp ý mỗi 10 phút, không ai đọc được từ game (chủ game xem trong Firebase)
+    match /feedback/{k} {
+      allow create: if me() && k == uid() + '_' + string(int(request.time.toMillis() / 600000)) && now(D().t) && D().uid == uid()
+        && D().keys().hasOnly(['uid','name','kind','text','ver','t']) && D().name is string && D().name.size() <= 20
+        && D().kind in ['bug','bal','idea','other'] && D().text is string && D().text.size() >= 5 && D().text.size() <= 500 && D().ver is int;
+    }
+
     match /queue/{u} {
       allow read: if me();
       allow create: if me() && uid() == u && now(D().t) && deckOk(D().deck);
