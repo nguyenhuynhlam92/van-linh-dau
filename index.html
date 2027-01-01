@@ -2999,7 +2999,7 @@ const BOSS={x:170,y:345,lp:8000,gold:500};
 function tStars(k){ return (prof.tour.stars[k]|0); }
 function regionOpen(el){ if(el===prof.starter||(!REG[prof.starter]&&el==='moc')) return true; return ADJ.some(a=>(a[0]===el&&tStars(a[1]+'-2')>0)||(a[1]===el&&tStars(a[0]+'-2')>0)); }
 // ----- Vận hành: version.json trên trang web giữ số bản mới nhất, lịch bảo trì và công tắc góp ý -----
-const VER=7; let SV=null, svReady=false, svAt=0, fbKind='bug', fbText='', fbBusy=false;
+const VER=8; let SV=null, svReady=false, svAt=0, fbKind='bug', fbText='', fbBusy=false;
 function dayOf(ms){ const d=new Date(ms); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
 function hm(ms){ const d=new Date(ms), p=x=>(x<10?'0':'')+x; return p(d.getHours())+':'+p(d.getMinutes()); }
 function checkVer(){ if(!NET||typeof fetch!=='function') return Promise.resolve();
@@ -3539,7 +3539,15 @@ function tutMsg(){
 function say(t,delay){ if(isPvp()) return; clearTimeout(emoteT); emoteT=setTimeout(function(){ botEmote=t; if(S) render(); emoteT=setTimeout(function(){ botEmote=''; if(S) render(); },2600); },delay||0); }
 function isDuel(){ return S&&S.meta&&!S.meta.pvp&&(S.meta.mode==='duel'||S.meta.mode==='rank'); }
 function isPvp(){ return !!(S&&S.meta&&S.meta.pvp); }
-function canStake(){ return !!(S&&S.meta&&S.meta.mode==='rank'&&S.winner==null&&(S.stake||1)<2&&!S.rzMe&&!isTut()); }
+// Cược: lần 1 người bấm trả F, thắng được W+2F, bên kia thắng W+F. Lần 2 chỉ bên bị cược bấm, trả 2F, bên kia góp thêm F, ai thắng cũng được W+3F. Thua ván có cược thì 0.
+function stakeLv(){ const k=S.stake||1; return k>1||S.pend||!S.meta||S.meta.mode!=='rank'||S.winner!=null||isTut()?(k===2&&!S.pend&&S.rzFoe&&!S.rzMe&&S.meta&&S.meta.mode==='rank'&&S.winner==null?2:0):1; }
+function canStake(){ return !!S&&stakeLv()>0; }
+function stakeWin(){ const k=S.stake||1, f=rew('lose'); return rew('win')+(k>=3?3*f:k===2?(S.rzMe?2*f:f):0); }
+function stakeApply(mine,foe){ const f=rew('lose'); let k=S.stake||1;
+  if(k<2&&(mine===1||foe===1)){ S.stake=2; S.rzMe=mine===1; S.rzFoe=foe===1; if(foe===1) toast(mine===1?(__E?'Both players raised. The winner gets ':'Cả hai cùng thêm cược. Ai thắng cũng được ')+stakeWin()+(__E?' gold':' vàng'):(__E?'Your opponent raised and you must follow. A win pays ':'Đối thủ thêm cược, bạn phải theo. Thắng được ')+stakeWin()+(__E?' gold, a loss pays nothing':' vàng, thua không được gì')); }
+  else if(k===2&&mine===2&&S.rzFoe&&!S.rzMe) S.stake=3;
+  else if(k===2&&foe===2&&S.rzMe&&!S.rzFoe){ S.stake=3; const g=Math.min(prof.gold,f); prof.gold-=g; persist(); toast((__E?'Your opponent re-raised. You add ':'Đối thủ cược lại. Bạn góp thêm ')+g+(__E?' gold. The winner gets ':' vàng. Ai thắng cũng được ')+stakeWin()+(__E?' gold':' vàng')); }
+  S.pend=0; }
 function isRank(){ return S&&S.meta&&(S.meta.mode==='rank'||S.meta.pvp); }
 function botReady(){ if(isPvp()) return false; return !isRank()||!S.botReadyAt||Date.now()>=S.botReadyAt; }
 function stopClock(){ clearInterval(clockT); clockT=null; waitBot=false; }
@@ -3562,7 +3570,7 @@ function prepTurn(){
   if(!S||S.winner!=null) return;
   if(isPvp()){ pv.sent=false; saveCur(); if(S.mull) startClock(); render(); return; }
   if(!S.aiPlan) S.aiPlan=isTut()?tutPlan(Game.choose(S,AI,Math.random,1)):Game.choose(S,AI,Math.random,3);
-  if(isDuel()&&S.meta.mode==='rank'&&(S.stake||1)<2&&!S.raised[AI]&&S.turn>=3&&Game.score(S,AI)>1500){ S.raised[AI]=true; S.stake=2; overlay='airaise'; }
+  if(isDuel()&&S.meta.mode==='rank'&&!S.raised[AI]&&S.turn>=3&&Game.score(S,AI)>1500&&((S.stake||1)<2||(S.stake===2&&S.rzMe&&!S.rzFoe))){ S.raised[AI]=true; const g0=prof.gold; stakeApply(0,(S.stake||1)<2?1:2); S.aiPaid=g0-prof.gold; overlay='airaise'; }
   saveCur(); startClock(); render();
 }
 
@@ -3672,7 +3680,7 @@ function render(){
   const fl=p=>(f.hit&&f.p===p?' flash':'');
   const duel=isDuel(), rk=isRank();
   const status=rk&&planning?'<span id="clock" class="clock">'+TURN_SEC+(__E?' s</span><span class="bst">':' giây</span><span class="bst">')+(waitBot?(__E?'Waiting for opponent…':'Chờ đối thủ…'):botReady()?(__E?'Opponent is ready':'Đối thủ đã xếp xong'):(__E?'Opponent is placing cards…':'Đối thủ đang xếp bài…'))+'</span>':'';
-  const stakeTxt=S.stake>1?(__E?'<span class="stake">Raised</span>':'<span class="stake">Có cược</span>'):'';
+  const stakeTxt=S.stake>1?(S.stake>2?(__E?'<span class="stake">Big raise</span>':'<span class="stake">Cược lớn</span>'):(__E?'<span class="stake">Raised</span>':'<span class="stake">Có cược</span>')):'';
   el.className='battle'+(f.hit>=800?' quake':'');
   el.innerHTML=
     whoHTML(st,AI)+
@@ -3684,7 +3692,7 @@ function render(){
     '<div class="info">'+infoHTML()+'</div>'+
     '<div class="hand">'+hh+'</div>'+
     whoHTML(st,ME)+
-    (__E?'<div class="foot"><button data-a="cards">Cards</button><button data-a="rules">Rules</button>':'<div class="foot"><button data-a="cards">Lá bài</button><button data-a="rules">Luật</button>')+(planning&&canStake()?(__E?'<button class="hl" data-a="raise">Raise −':'<button class="hl" data-a="raise">Thêm cược −')+rew('lose')+'</button>':'')+'<button data-a="leave">'+(isTut()?(__E?'Leave tutorial':'Thoát hướng dẫn'):(__E?'Retreat':'Rút lui'))+'</button></div>';
+    (__E?'<div class="foot"><button data-a="cards">Cards</button><button data-a="rules">Rules</button>':'<div class="foot"><button data-a="cards">Lá bài</button><button data-a="rules">Luật</button>')+(planning&&canStake()?(stakeLv()===2?(__E?'<button class="hl" data-a="raise">Re-raise −':'<button class="hl" data-a="raise">Cược lại −')+2*rew('lose')+'</button>':(__E?'<button class="hl" data-a="raise">Raise −':'<button class="hl" data-a="raise">Thêm cược −')+rew('lose')+'</button>'):'')+'<button data-a="leave">'+(isTut()?(__E?'Leave tutorial':'Thoát hướng dẫn'):(__E?'Retreat':'Rút lui'))+'</button></div>';
 }
 
 /* ---------- Bấm ĐẤU ---------- */
@@ -3747,7 +3755,7 @@ function settle(kind){ // kind: win | lose | draw | retreat
   } else {
     const st=S.stake||1;
     if(m.mode==='rank'){ const d=kind==='win'?RANK_WIN:kind==='draw'?0:-RANK_LOSE, before=prof.rank.pts; prof.rank.pts=Math.max(0,before+d); prof.rank.best=Math.max(prof.rank.best,prof.rank.pts); endInfo={rank:true,d:prof.rank.pts-before,up:rankOf(prof.rank.pts)>rankOf(before),down:rankOf(prof.rank.pts)<rankOf(before)}; say(rnd(kind==='win'?EMO.lose:EMO.win),300); }
-    if(kind==='win'){ lastReward=rew('win')+(st>1?rew('lose'):0)+mine; prof.wins++; const e=elsOf(prof.deck,true)[0]; if(e) prof.stats.elWins[e]=1; if(S.players[ME].lp<=500) prof.stats.clutch=1; if(st>1) prof.stats.stakeWins++; }
+    if(kind==='win'){ lastReward=stakeWin()+mine; prof.wins++; const e=elsOf(prof.deck,true)[0]; if(e) prof.stats.elWins[e]=1; if(S.players[ME].lp<=500) prof.stats.clutch=1; if(st>1) prof.stats.stakeWins++; }
     else if(kind==='draw'){ lastReward=rew('draw')+mine; prof.draws++; }
     else { lastReward=(st>1?0:rew(kind==='retreat'?'retreat':'lose'))+mine; prof.losses++; if(st>1) lastNote=(__E?'The game was raised, so losing pays no gold.':'Ván có cược nên thua không có vàng.'); }
     prof.gold+=lastReward; overlay='result';
@@ -3910,7 +3918,7 @@ function renderLayer(){
       '<div class="rowc achr'+(d.bonus?' done':'')+(__E?'"><span class="ic">🎁</span><div><b>All 3 quests done</b><p>':'"><span class="ic">🎁</span><div><b>Xong cả 3 nhiệm vụ</b><p>')+(d.bonus?(__E?'Ticket received. ':'Đã nhận vé. '):'')+(__E?'Reward: 1 free pack ticket, used in the Shop.':'Thưởng 1 vé mở gói bài miễn phí, dùng ở Cửa hàng.')+(prof.tix?(__E?' You have ':' Đang có ')+prof.tix+(__E?' ticket(s).':' vé.'):'')+(__E?'</p></div><div class="n">1<small>ticket</small></div></div>':'</p></div><div class="n">1<small>vé gói</small></div></div>')+
       (__E?'</div><div class="row"><button class="ghost" data-a="shop">Shop</button><button class="ghost" data-a="close">Close</button></div></div>':'</div><div class="row"><button class="ghost" data-a="shop">Cửa hàng</button><button class="ghost" data-a="close">Đóng</button></div></div>');
   } else if(overlay==='airaise'){
-    h=(__E?'<div class="sheet result"><h2>Your opponent raised</h2><p>You must follow. A win pays ':'<div class="sheet result"><h2>Đối thủ thêm cược</h2><p>Bạn phải theo. Thắng được ')+(rew('win')+rew('lose'))+(__E?' gold, a loss pays nothing.</p><button class="go" data-a="call">Got it</button></div>':' vàng, thua không được gì.</p><button class="go" data-a="call">Đã rõ</button></div>');
+    h='<div class="sheet result"><h2>'+(S.stake>2?(__E?'Your opponent re-raised':'Đối thủ cược lại'):(__E?'Your opponent raised':'Đối thủ thêm cược'))+'</h2><p>'+(S.stake>2?(__E?'You add ':'Bạn góp thêm ')+(S.aiPaid|0)+(__E?' gold. The winner gets ':' vàng. Ai thắng cũng được ')+stakeWin()+(__E?' gold, a loss pays nothing.':' vàng, thua không được gì.'):(__E?'You must follow. A win pays ':'Bạn phải theo. Thắng được ')+stakeWin()+(__E?' gold, a loss pays nothing. Tap Re-raise to play for more.':' vàng, thua không được gì. Muốn ăn lớn hơn thì bấm Cược lại.'))+(__E?'</p><button class="go" data-a="call">Got it</button></div>':'</p><button class="go" data-a="call">Đã rõ</button></div>');
   } else if(overlay==='cards'){
     const all=elCards(tab), have=prof?all.filter(id=>prof.col[id]>0).length:0;
     h='<div class="sheet full"><div class="head"><h2>'+(prof?(__E?'Collection':'Bộ sưu tập'):(__E?'Cards':'Lá bài'))+'</h2>'+(prof?'<span class="cnt">'+have+'/'+all.length+'</span>':'')+'</div>'+tribeRow()+filterHTML()+'<div class="scroll grid">'+planHTML(tab)+
@@ -4018,7 +4026,7 @@ function renderLayer(){
       (__E?'<li>Press FIGHT to flip; everything then runs in order: terrain, support spells, summon effects, attack spells, battles from lane 1 to lane 3, end-of-turn effects of monsters and then of lasting spells.</li>':'<li>Bấm ĐẤU thì lật, mọi thứ tự chạy theo thứ tự: địa hình, phép hỗ trợ, hiệu ứng ra sân, phép tấn công, đánh nhau từ làn 1 đến làn 3, hiệu ứng cuối lượt của quái rồi của phép duy trì.</li>')+
       (__E?'<li>Two monsters in one lane: the one with lower ATK is destroyed and the difference is taken from its owner\'s LP. Equal ATK destroys both. If the opposing lane is empty, the attack hits LP directly.</li>':'<li>Hai quái cùng làn: con Công thấp hơn bị hủy, phần chênh trừ vào điểm gốc chủ nó. Ngang Công thì cả hai bị hủy. Làn đối diện trống thì đánh thẳng vào điểm gốc.</li>')+
       (__E?'<li>Terrain: each game the 3 lanes get 3 random terrains, revealed on turns 1, 2 and 3 and active only once revealed. Tap a terrain name to read it.</li>':'<li>Địa hình: mỗi ván 3 làn nhận 3 địa hình ngẫu nhiên, lộ lần lượt ở lượt 1, 2, 3 và chỉ có tác dụng sau khi lộ. Chạm vào tên địa hình để xem.</li>')+
-      (__E?'<li>Raise: ranked games only, once per game. The player who raises pays a fee equal to the gold for a loss, and the other side must follow. In a raised game the winner gets the win gold plus the loser\'s loss gold, and the loser gets nothing. If nobody raises, the loser still gets a little gold.</li>':'<li>Thêm cược: chỉ có ở đấu hạng, mỗi ván một lần. Người bấm thêm cược trả một khoản phí bằng vàng thưởng khi thua, bên kia buộc phải theo. Ván có cược: người thắng nhận vàng thắng trận cộng thêm phần vàng thua của đối thủ, người thua không được gì. Ván không ai cược thì thua vẫn có chút vàng.</li>')+
+      (__E?'<li>Raise: ranked games only. The player who taps Raise pays a fee equal to the gold for a loss; if they win they get the win gold plus twice the fee, and if the other side wins it gets the win gold plus the fee once. The raised side may Re-raise once for double the fee; the other side then adds one fee and whoever wins gets the win gold plus three fees. In a raised game the loser gets nothing. If nobody raises, the loser still gets a little gold.</li>':'<li>Thêm cược: chỉ có ở đấu hạng. Người bấm Thêm cược trả một khoản phí bằng vàng thưởng khi thua; nếu thắng họ được vàng thắng trận cộng hai lần phí, còn bên kia thắng thì được cộng một lần phí. Bên bị cược có thể Cược lại một lần với phí gấp đôi, khi đó bên kia phải góp thêm một lần phí và ai thắng cũng được vàng thắng trận cộng ba lần phí. Ván có cược thì người thua không được gì. Ván không ai cược thì thua vẫn có chút vàng.</li>')+
       (__E?'<li>Surviving monsters stay on the field. Normal spells are used once and only affect their own lane.</li>':'<li>Quái sống thì ở lại sân. Phép thường dùng một lần, chỉ tác dụng ở làn đặt nó.</li>')+
       (__E?'<li>Lasting spells stay in the spell slot for the number of turns shown and trigger once each turn. Placing another spell on top sends the old one to the graveyard. Some monsters break enemy lasting spells when summoned.</li>':'<li>Phép duy trì nằm lại ô phép số lượt ghi trên lá, mỗi lượt tự kích hoạt một lần. Đặt phép khác đè lên thì phép cũ vào mộ. Một số quái phá được phép duy trì của đối thủ khi ra sân.</li>')+
       (__E?'<li>A monster whose ATK is reduced to 0 disappears without triggering "when destroyed" effects.</li>':'<li>Quái bị hạ Công về 0 thì biến mất, không kích hoạt hiệu ứng "bị hủy".</li>')+
@@ -4151,11 +4159,11 @@ document.addEventListener('click',function(ev){
   if(a==='retreat'){ overlay=null; doRetreat(); return; }
   if(a==='call'){ overlay=null; sfx.coin(); saveCur(); render(); if(isRank()) say((__E?'Go big':'Chơi lớn nhé'),200); return; }
   if(a==='raise'){
-    if(playing||!canStake()) return; const f=rew('lose');
+    if(playing||!canStake()) return; const lv=stakeLv(), f=rew('lose')*lv;
     if(prof.gold<f){ toast((__E?'You need ':'Cần ')+f+(__E?' gold to raise':' vàng để thêm cược')); return; }
-    prof.gold-=f; S.rzMe=true; sfx.coin(); persist();
-    if(S.meta.pvp) toast((__E?'Raised for ':'Đã thêm cược, tốn ')+f+(__E?' gold. It takes effect when this turn is revealed':' vàng. Có hiệu lực khi lật bài lượt này'));
-    else { S.stake=2; toast((__E?'Raised for ':'Đã thêm cược, tốn ')+f+(__E?' gold. Your opponent must follow':' vàng. Đối thủ phải theo')); }
+    prof.gold-=f; sfx.coin(); persist();
+    if(S.meta.pvp){ S.pend=lv; toast((lv===2?(__E?'Re-raised for ':'Đã cược lại, tốn '):(__E?'Raised for ':'Đã thêm cược, tốn '))+f+(__E?' gold. It takes effect when this turn is revealed':' vàng. Có hiệu lực khi lật bài lượt này')); }
+    else { stakeApply(lv,0); toast(lv===2?(__E?'Re-raised for ':'Đã cược lại, tốn ')+f+(__E?' gold. The winner gets ':' vàng. Ai thắng cũng được ')+stakeWin()+(__E?' gold':' vàng'):(__E?'Raised for ':'Đã thêm cược, tốn ')+f+(__E?' gold. A win pays you ':' vàng. Bạn thắng được ')+stakeWin()+(__E?' gold':' vàng')); }
     saveCur(); render();
     return;
   }
@@ -4392,9 +4400,9 @@ function pvMull(){
 }
 function pvSend(){
   const x=pv; if(!x||x.sent||!S.mull) return; x.sent=true; stopClock(); waitBot=true; sel=null; if(overlay==='leave') overlay=null;
-  plan.spent=energyNow().spent; if(S.rzMe&&(S.stake||1)<2) plan.rz=1; const myRz=!!plan.rz; render();
+  plan.spent=energyNow().spent; plan.rz=S.pend|0; const myRz=plan.rz; render();
   xch(x,S.turn+1,plan,100000).then(v=>{ if(pv!==x||!S||S.winner!=null) return; waitBot=false;
-    if((myRz||(v&&v.rz))&&(S.stake||1)<2&&S.meta.mode==='rank'){ S.stake=2; if(!myRz) toast((__E?'Your opponent raised and you must follow. Losing now pays nothing':'Đối thủ thêm cược, bạn phải theo. Thua sẽ không có vàng')); }
+    if(S.meta.mode==='rank'){ const fz=v&&(v.rz===1||v.rz===2)?v.rz:0; if(myRz||fz) stakeApply(myRz,fz); }
     const p=Game.checkPlan(S,AI,v); if(!p){ foeGone((__E?'Your opponent sent an illegal move.':'Đối thủ gửi nước đi sai luật.'),x); return; }
     if(overlay==='leave') overlay=null; runTurn(p,seedRng(x.seed),x.side==='b'); }).catch(e=>pvFail(x,e));
 }
