@@ -87,5 +87,69 @@ service cloud.firestore {
         || (resource.data.uid == uid() && (now(D().since) || D().since == resource.data.since)));
       allow delete: if me() && resource.data.uid == uid();
     }
+    // Hội nhóm: gm/{uid} là phiếu chọn hội của từng người (mỗi người một phiếu, nên chỉ ở được một hội)
+    function gdoc(g) { return get(/databases/$(db)/documents/guilds/$(g)).data; }
+    function gmOf(u) { return get(/databases/$(db)/documents/gm/$(u)).data; }
+    function inGuild(g) { return exists(/databases/$(db)/documents/guilds/$(g)) && uid() in gdoc(g).mem; }
+    function slotOk(k, ms) {
+      let w = int(request.time.toMillis() / ms);
+      return k == uid() + '_' + string(w) || k == uid() + '_' + string(w - 1) || k == uid() + '_' + string(w + 1);
+    }
+    function msgOk(max) {
+      return D().uid == uid() && now(D().t) && D().name is string && D().name.size() <= 20
+        && D().text is string && D().text.size() >= 1 && D().text.size() <= max;
+    }
+
+    match /gm/{u} {
+      function shape() {
+        return D().keys().hasOnly(['gid','code','t']) && D().gid is string && D().gid.size() <= 12
+          && D().code is string && D().code.size() <= 8 && now(D().t);
+      }
+      allow get: if me() && uid() == u;
+      allow create: if me() && uid() == u && shape();
+      allow update: if me() && uid() == u && shape() && !inGuild(resource.data.gid);
+      allow delete: if me() && uid() == u && !inGuild(resource.data.gid);
+    }
+
+    match /guilds/{g} {
+      function added() { return D().mem.removeAll(resource.data.mem); }
+      function gone() { return resource.data.mem.removeAll(D().mem); }
+      function shape() {
+        return D().keys().hasOnly(['name','leader','mem','nm','t']) && D().name is string && D().name.size() >= 3 && D().name.size() <= 16
+          && D().leader is string && D().mem is list && D().mem.size() >= 1 && D().mem.size() <= 10 && D().leader in D().mem && D().nm is map;
+      }
+      allow read: if me();
+      allow create: if me() && g.size() == 6 && shape() && D().leader == uid() && D().mem == [uid()] && now(D().t) && gmOf(uid()).gid == g;
+      allow update: if me() && shape() && D().name == resource.data.name && D().t == resource.data.t && (
+        (uid() == resource.data.leader && (added().size() == 0 || (added().size() == 1 && gmOf(added()[0]).gid == g)))
+        || (uid() != resource.data.leader && D().leader == resource.data.leader && added().size() == 0 && gone() == [uid()])
+        || (D().leader == resource.data.leader && gone().size() == 0 && added() == [uid()] && gmOf(uid()).gid == g
+            && gmOf(uid()).code == get(/databases/$(db)/documents/guilds/$(g)/priv/k).data.code));
+      allow delete: if me() && uid() == resource.data.leader && resource.data.mem.size() == 1;
+
+      match /priv/{k} {
+        allow get: if me() && uid() in gdoc(g).mem;
+        allow create, update: if me() && k == 'k' && uid() == gdoc(g).leader && D().keys().hasOnly(['code']) && D().code is string && D().code.size() == 4;
+        allow delete: if me() && uid() == gdoc(g).leader;
+      }
+      match /req/{u} {
+        allow read: if me() && (uid() == u || uid() == gdoc(g).leader);
+        allow create: if me() && uid() == u && D().keys().hasOnly(['name','t']) && D().name is string && D().name.size() <= 20 && now(D().t) && gmOf(u).gid == g;
+        allow delete: if me() && (uid() == u || uid() == gdoc(g).leader);
+      }
+      match /chat/{k} {
+        allow read: if me() && uid() in gdoc(g).mem;
+        allow create: if me() && uid() in gdoc(g).mem && slotOk(k, 5000) && msgOk(200) && D().keys().hasOnly(['uid','name','text','t']);
+      }
+    }
+
+    // Chat thế giới: mỗi người một tin mỗi 30 giây, không sửa không xóa
+    match /wchat/{k} {
+      allow read: if me();
+      allow create: if me() && slotOk(k, 30000) && msgOk(100) && D().keys().hasOnly(['uid','name','text','g','t']) && D().g is string && D().g.size() <= 16;
+    }
+    match /reports/{k} {
+      allow create: if me() && D().uid == uid() && now(D().t) && D().keys().hasOnly(['uid','mid','who','text','t']) && D().text is string && D().text.size() <= 200;
+    }
   }
 }
