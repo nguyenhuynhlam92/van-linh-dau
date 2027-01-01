@@ -2999,7 +2999,7 @@ const BOSS={x:170,y:345,lp:8000,gold:500};
 function tStars(k){ return (prof.tour.stars[k]|0); }
 function regionOpen(el){ if(el===prof.starter||(!REG[prof.starter]&&el==='moc')) return true; return ADJ.some(a=>(a[0]===el&&tStars(a[1]+'-2')>0)||(a[1]===el&&tStars(a[0]+'-2')>0)); }
 // ----- Vận hành: version.json trên trang web giữ số bản mới nhất, lịch bảo trì và công tắc góp ý -----
-const VER=5; let SV=null, svReady=false, svAt=0, fbKind='bug', fbText='', fbBusy=false;
+const VER=6; let SV=null, svReady=false, svAt=0, fbKind='bug', fbText='', fbBusy=false;
 function dayOf(ms){ const d=new Date(ms); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
 function hm(ms){ const d=new Date(ms), p=x=>(x<10?'0':'')+x; return p(d.getHours())+':'+p(d.getMinutes()); }
 function checkVer(){ if(!NET||typeof fetch!=='function') return Promise.resolve();
@@ -3868,7 +3868,7 @@ function renderLayer(){
       (endInfo&&endInfo.tour&&endInfo.stars?'<p class="stars">'+'★'.repeat(endInfo.stars)+'<i>'+'★'.repeat(3-endInfo.stars)+(__E?'</i></p><p class="note">Stars: win · win within 7 turns · 2500 LP or more left.</p>':'</i></p><p class="note">Sao: thắng · thắng trong 7 lượt · còn từ 2500 điểm gốc.</p>'):'')+
       (endInfo&&endInfo.card?(__E?'<p>The Grandmaster gives you a rare card: <b>':'<p>Chưởng môn tặng lá hiếm: <b>')+C[endInfo.card].icon+' '+C[endInfo.card].name+'</b></p>':'')+
       (endInfo&&endInfo.land&&endInfo.g?(__E?'<p><b>Gate ':'<p><b>Cổng ')+(endInfo.gi+1)+': '+(endInfo.w?(__E?'won':'thắng'):'thua')+(__E?'</b></p><p>Your guild takes the stronghold by winning 2 of 3 gates. Check the other gates on the map.</p>':'</b></p><p>Hội thắng 2 trong 3 cổng là chiếm được thành. Xem các cổng còn lại ở bản đồ.</p>'):endInfo&&endInfo.land?'<p><b>BO3: '+endInfo.w+' – '+endInfo.l+'</b></p>'+(endInfo.done?'<p>'+(endInfo.kind==='atk'?(endInfo.done==='win'?(__E?'Captured ':'Đã chiếm ')+REG[endInfo.el].n+(__E?'. The land now earns gold for you.':'. Vùng bắt đầu sinh vàng cho bạn.'):(__E?'The siege failed. You can attack this land again tomorrow.':'Công thành thất bại. Mai mới được công lại vùng này.')):(endInfo.done==='win'?(__E?'You held ':'Giữ được ')+REG[endInfo.el].n+'.':(__E?'You lost ':'Đã mất ')+REG[endInfo.el].n+'.'))+'</p>':''):'')+
-      (lastNote?'<p class="note">'+lastNote+'</p>':'')+'<div class="row"><button class="go" style="flex:1" data-a="again">'+(tut?(__E?'Practice match':'Vào đấu tập'):S.meta&&S.meta.mode==='rank'?(__E?'Find a new match':'Tìm trận mới'):S.meta&&S.meta.mode==='land'?(endInfo&&endInfo.land&&!endInfo.done?(__E?'Next game':'Ván tiếp'):(__E?'Back to map':'Về bản đồ')):(__E?'Rematch':'Đấu lại'))+(__E?'</button><button class="ghost" data-a="hub">Lobby</button></div></div>':'</button><button class="ghost" data-a="hub">Về sảnh</button></div></div>');
+      (lastNote?'<p class="note">'+lastNote+'</p>':'')+repHTML()+'<div class="row"><button class="go" style="flex:1" data-a="again">'+(tut?(__E?'Practice match':'Vào đấu tập'):S.meta&&S.meta.mode==='rank'?(__E?'Find a new match':'Tìm trận mới'):S.meta&&S.meta.mode==='land'?(endInfo&&endInfo.land&&!endInfo.done?(__E?'Next game':'Ván tiếp'):(__E?'Back to map':'Về bản đồ')):(__E?'Rematch':'Đấu lại'))+(__E?'</button><button class="ghost" data-a="hub">Lobby</button></div></div>':'</button><button class="ghost" data-a="hub">Về sảnh</button></div></div>');
   } else if(overlay==='leave'){
     const tw=S.meta&&S.meta.mode==='tower', tr=S.meta&&S.meta.mode==='tour';
     h='<div class="sheet result"><h2>'+(isTut()?(__E?'Leave the tutorial?':'Thoát hướng dẫn?'):(__E?'Retreat?':'Rút lui?'))+'</h2><p>'+(isTut()?(__E?'You can replay the tutorial from the lobby at any time.':'Bạn có thể vào lại ván hướng dẫn từ sảnh bất cứ lúc nào.'):tr?(__E?'Retreating counts as losing this stage.':'Rút lui tính là thua ải này.'):isRank()?(__E?'Retreating counts as a loss and costs ':'Rút lui tính là thua, bị trừ ')+RANK_LOSE+(__E?' rank points.':' điểm hạng.'):tw?(__E?'Retreating ends this tower run. You get gold for the floors you cleared.':'Rút lui là kết thúc lượt leo tháp này. Bạn nhận vàng theo số tầng đã qua.'):(S.stake>1?(__E?'The stake was doubled, so retreating gives no gold.':'Đã cược gấp đôi nên rút lui không được vàng.'):(__E?'Retreating counts as a loss; you get ':'Rút lui tính là thua, nhận ')+rew('retreat')+(__E?' gold.':' vàng.')))+(__E?'</p><div class="row"><button class="ghost" data-a="close">Keep playing</button><button class="ghost" data-a="retreat">':'</p><div class="row"><button class="ghost" data-a="close">Chơi tiếp</button><button class="ghost" data-a="retreat">')+(isTut()?(__E?'Leave':'Thoát'):(__E?'Retreat':'Rút lui'))+'</button></div></div>';
@@ -4073,6 +4073,8 @@ document.addEventListener('click',function(ev){
   if(a==='gnewcode'){ gNewCode(); return; }
   if(a==='gleave'){ gLeave(); return; }
   if(a==='gteam'){ gTeamNext(b.dataset.u); return; }
+  if(a==='repask'){ repAsk=true; render(); return; }
+  if(a==='repsend'){ repSend(b.dataset.k); return; }
   if(a==='gsclaim'){ gsClaim(+b.dataset.i); return; }
   if(a==='chatsend'){ chatSend(); return; }
   if(a==='chatrep'){ chatRep(b.dataset.id); return; }
@@ -4285,6 +4287,12 @@ function chatSend(){ const i=document.getElementById('chati'); if(!i||!me||!chat
   NET.set(chatKey+'/'+me.uid+'_'+Math.floor(nowMs()/gap),d).catch(()=>{ chatAt[k]=0; const j=document.getElementById('chati'); if(j&&!j.value) j.value=t; toast((__E?'Message not sent. Try again in a few seconds':'Chưa gửi được tin, vài giây nữa thử lại')); }); }
 function chatRep(id){ const m=chatRows.find(x=>idOf(x.id)===id); if(!m||!me) return; hidMsg[m.id]=1; chatPaint(); NET.set('reports/'+me.uid+'_'+id,{uid:me.uid,mid:chatKey+'/'+m.id,who:String(m.uid),text:String(m.text).slice(0,200),t:NET.TS}).catch(()=>{}); toast((__E?'Reported and hidden':'Đã báo cáo và ẩn tin này')); }
 document.addEventListener('keydown',function(ev){ if(ev.key==='Enter'&&ev.target&&ev.target.id==='chati'){ ev.preventDefault(); chatSend(); } });
+let repAsk=false;
+function repHTML(){ const r=S&&S.rep; if(!r||!me||!NET) return ''; if(r.sent) return (__E?'<p class="note">Report sent for this game. Thank you.</p>':'<p class="note">Đã gửi báo cáo ván này. Cảm ơn bạn.</p>');
+  return repAsk?(__E?'<p class="note">How did ':'<p class="note">Bạn thấy ')+esc(clean(r.name))+(__E?' cheat?</p><div class="chips" role="group" aria-label="Kind of cheating">':' gian lận kiểu nào?</p><div class="chips" role="group" aria-label="Kiểu gian lận">')+[['stat',(__E?'Strange cards or stats':'Bài hoặc chỉ số lạ')],['time',(__E?'Stalling or quitting':'Kéo giờ, thoát trận')],['other',(__E?'Something else':'Kiểu khác')]].map(x=>'<button data-a="repsend" data-k="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>':(__E?'<button class="mini quiet" style="align-self:center" data-a="repask">Report cheating</button>':'<button class="mini quiet" style="align-self:center" data-a="repask">Báo cáo gian lận</button>'); }
+function repSend(k){ const r=S&&S.rep; if(!r||r.sent||!me||!NET) return; r.sent=1; repAsk=false; render();
+  const t=('hack|'+k+'|'+(S.meta&&S.meta.mode)+'|v'+VER+'|luot '+S.turn+'|lp '+S.players[ME].lp+'/'+S.players[AI].lp+'|'+(S.retreat||'')+'|thang '+(S.winner===ME?'toi':S.winner===AI?'ho':'hoa')+'|'+clean(r.name)).slice(0,200);
+  NET.set('reports/'+me.uid+'_m_'+idOf(r.mid),{uid:me.uid,mid:'pvp/'+idOf(r.mid),who:String(r.who),text:t,t:NET.TS}).then(()=>toast((__E?'Report sent':'Đã gửi báo cáo')),()=>{ r.sent=0; toast((__E?'Report not sent. Try again later':'Chưa gửi được báo cáo, thử lại sau')); render(); }); }
 /* ----- Công thành theo hội ----- */
 const GLAND_RATE=2;
 let gsRows={}, gsBusy=false, capBusy=false, gLoaded=false;
@@ -4362,7 +4370,7 @@ function startPvp(mid,side,info){
     const terr=info.mode==='siege'?[REG[info.el].t,REG[info.el].t,REG[info.el].t]:null;
     S=Game.newGame(info.ad,info.bd,seedRng(x.seed),['',''],{mull:[false,false],stars:null,terr:terr}); if(side==='b') flipSides(S);
     S.players[ME].name=(__E?'You':'Bạn'); S.players[AI].name=f.name; for(const P of S.players) P.deck0=P.deck.concat(P.hand).sort();
-    S.meta=info.mode==='siege'?{mode:'land',pvp:1,oppEl:elsOf(f.deck)[0],el:info.el,kind:side==='a'?'atk':'guard'}:{mode:'rank',pvp:1,oppEl:elsOf(f.deck)[0],foe:f.name,back:clean((side==='a'?info.bb:info.ab)||'std'),pts0:prof.rank.pts};
+    S.meta=info.mode==='siege'?{mode:'land',pvp:1,oppEl:elsOf(f.deck)[0],el:info.el,kind:side==='a'?'atk':'guard'}:{mode:'rank',pvp:1,oppEl:elsOf(f.deck)[0],foe:f.name,back:clean((side==='a'?info.bb:info.ab)||'std'),pts0:prof.rank.pts}; repAsk=false; S.rep={mid:mid,who:side==='a'?info.b:info.a,name:f.name};
     S.stake=1; S.raised=[true,true]; S.aiPlan=null; if(info.el) curReg=info.el;
     plan=emptyPlan(); sel=null; playing=false; shown=null; fx=null; logs=[]; overlay=null; summary='';
     x.un=NET.watch('pvp/'+mid,d=>{ if(d&&d['q'+(side==='a'?'b':'a')]) foeGone((__E?'Your opponent left.':'Đối thủ đã rút lui.'),x); });
