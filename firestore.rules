@@ -46,7 +46,7 @@ service cloud.firestore {
       function inside() { return me() && (uid() == resource.data.a || uid() == resource.data.b); }
       allow read: if inside();
       allow create: if me() && D().a == uid() && D().b is string && D().b != uid() && now(D().t) && deckOk(D().ad) && deckOk(D().bd)
-        && (D().mode == 'rank' || (D().mode == 'siege' && get(/databases/$(db)/documents/lands/$(D().el)).data.uid == D().b));
+        && (D().mode == 'rank' || (D().mode == 'siege' && (get(/databases/$(db)/documents/lands/$(D().el)).data.uid == D().b || D().b in get(/databases/$(db)/documents/lands/$(D().el)).data.gu)));
       allow update: if inside() && (
         (uid() == resource.data.a && D().diff(resource.data).affectedKeys().hasOnly(['ra','qa','open']))
         || (uid() == resource.data.b && D().diff(resource.data).affectedKeys().hasOnly(['rb','qb'])));
@@ -74,7 +74,10 @@ service cloud.firestore {
     match /lands/{el} {
       function shape() {
         return el in ['moc','moc2','hoa','hoa2','tho','tho2','thuy','thuy2','loi','loi2','kim','kim2','phong','phong2','duong','duong2','bang','bang2','doc','doc2','am','am2','so','dan']
-          && D().keys().hasOnly(['uid','name','deck','gate','since']) && D().uid == uid() && D().name is string && D().name.size() <= 20
+          && D().keys().hasOnly(['uid','name','deck','gate','since','gid','gname','team','gu','gn','d0','d1','d2']) && D().uid == uid()
+          && (!('gid' in D()) || (D().gid is string && uid() in gdoc(D().gid).mem && D().gname is string && D().gname.size() <= 16
+              && D().team is list && D().team.size() <= 5 && D().gu is list && D().gu.size() == 3 && D().gn is list && D().gn.size() == 3
+              && deckOk(D().d0) && deckOk(D().d1) && deckOk(D().d2))) && D().name is string && D().name.size() <= 20
           && deckOk(D().deck) && D().gate is int && D().gate >= 0 && D().gate < 24;
       }
       function won() {
@@ -115,15 +118,15 @@ service cloud.firestore {
       function added() { return D().mem.removeAll(resource.data.mem); }
       function gone() { return resource.data.mem.removeAll(D().mem); }
       function shape() {
-        return D().keys().hasOnly(['name','leader','mem','nm','t']) && D().name is string && D().name.size() >= 3 && D().name.size() <= 16
+        return D().keys().hasOnly(['name','leader','mem','nm','tm','t']) && (!('tm' in D()) || D().tm is map) && D().name is string && D().name.size() >= 3 && D().name.size() <= 16
           && D().leader is string && D().mem is list && D().mem.size() >= 1 && D().mem.size() <= 10 && D().leader in D().mem && D().nm is map;
       }
       allow read: if me();
       allow create: if me() && g.size() == 6 && shape() && D().leader == uid() && D().mem == [uid()] && now(D().t) && gmOf(uid()).gid == g;
       allow update: if me() && shape() && D().name == resource.data.name && D().t == resource.data.t && (
         (uid() == resource.data.leader && (added().size() == 0 || (added().size() == 1 && gmOf(added()[0]).gid == g)))
-        || (uid() != resource.data.leader && D().leader == resource.data.leader && added().size() == 0 && gone() == [uid()])
-        || (D().leader == resource.data.leader && gone().size() == 0 && added() == [uid()] && gmOf(uid()).gid == g
+        || (uid() != resource.data.leader && D().leader == resource.data.leader && added().size() == 0 && gone() == [uid()] && D().get('tm', {}) == resource.data.get('tm', {}))
+        || (D().leader == resource.data.leader && gone().size() == 0 && added() == [uid()] && D().get('tm', {}) == resource.data.get('tm', {}) && gmOf(uid()).gid == g
             && gmOf(uid()).code == get(/databases/$(db)/documents/guilds/$(g)/priv/k).data.code));
       allow delete: if me() && uid() == resource.data.leader && resource.data.mem.size() == 1;
 
@@ -141,6 +144,16 @@ service cloud.firestore {
         allow read: if me() && uid() in gdoc(g).mem;
         allow create: if me() && uid() in gdoc(g).mem && slotOk(k, 5000) && msgOk(200) && D().keys().hasOnly(['uid','name','text','t']);
       }
+    }
+
+    // Công thành theo hội: mỗi cổng một phiếu, ai vào trước giữ cổng, chỉ người đó ghi được kết quả
+    match /gs/{k} {
+      allow get: if me();
+      allow create: if me() && D().uid == uid() && D().keys().hasOnly(['uid','name','gid','el','day','i','tm','deck','r','t'])
+        && D().gid is string && uid() in gdoc(D().gid).mem && D().el is string && D().day is string && D().i in [0, 1, 2]
+        && k == D().gid + '_' + D().el + '_' + D().day + '_' + string(D().i) && D().tm in ['a', 'b'] && D().r == ''
+        && D().name is string && D().name.size() <= 20 && deckOk(D().deck) && now(D().t);
+      allow update: if me() && resource.data.uid == uid() && D().diff(resource.data).affectedKeys().hasOnly(['r']) && D().r in ['w', 'l'];
     }
 
     // Chat thế giới: mỗi người một tin mỗi 30 giây, không sửa không xóa
